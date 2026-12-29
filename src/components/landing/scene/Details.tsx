@@ -3,7 +3,7 @@ import { useLayoutEffect, useMemo, useRef, type MutableRefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import Truck from "./Truck";
-import { BASE, EAVE, GAP, HOT, RADIUS, WALL, at, explodeAt, heatLevel, polar, type SceneState } from "./shared";
+import { BASE, EAVE, GAP, HOT, RADIUS, WALL, at, explodeAt, heatLevel, hotPoint, polar, type SceneState } from "./shared";
 
 interface Props { state: MutableRefObject<SceneState> }
 type V = [number, number, number];
@@ -185,6 +185,7 @@ const Infestation = ({ state }: Props) => {
   // normal da face do corte onde fica o foco
   const out = useMemo(() => new THREE.Vector3(-Math.cos(GAP / 2), 0, Math.sin(GAP / 2)), []);
   const along = useMemo(() => new THREE.Vector3(Math.sin(GAP / 2), 0, Math.cos(GAP / 2)), []);
+  const spotTmp = useMemo(() => new THREE.Vector3(), []);
   const texture = useMemo(() => {
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = 64;
@@ -201,22 +202,25 @@ const Infestation = ({ state }: Props) => {
     const p = state.current.progress;
     const heat = heatLevel(state.current);
     const time = clock.elapsedTime;
+    // tudo gira em volta do foco de agora: o da simulação no passo 2, o do aviso no passo 5
+    const spot = hotPoint(state.current, spotTmp);
     wisps.current!.visible = heat > 0.02;
     wisps.current!.children.forEach((child, i) => {
       const sprite = child as THREE.Sprite;
       const t = (i / wisps.current!.children.length + time * 0.22) % 1;
-      sprite.position.copy(HOT).addScaledVector(out, 0.16).addScaledVector(along, Math.sin(i * 7 + time) * 0.22 * t);
+      sprite.position.copy(spot).addScaledVector(out, 0.16).addScaledVector(along, Math.sin(i * 7 + time) * 0.22 * t);
       sprite.position.y += t * 1.5;
       sprite.scale.setScalar(0.16 + t * 0.3);
       sprite.material.opacity = heat * Math.sin(t * Math.PI) * 0.65;
     });
 
-    const swarm = at(p, 1);
+    // os bichos só aparecem com o foco aceso; grão tranquilo não tem bicho
+    const swarm = at(p, 1) * Math.min(1, heat * 1.6);
     bugs.current!.visible = swarm > 0.02;
     for (let i = 0; i < bugs.current!.count; i++) {
       const a = i * 2.39 + time * (0.25 + (i % 5) * 0.08) * (i % 2 ? 1 : -1);
       const r = 0.12 + ((i * 37) % 100) / 190;
-      dummy.position.copy(HOT).addScaledVector(out, 0.1).addScaledVector(along, Math.cos(a) * r);
+      dummy.position.copy(spot).addScaledVector(out, 0.1).addScaledVector(along, Math.cos(a) * r);
       dummy.position.y += Math.sin(a) * r * 0.85;
       dummy.lookAt(dummy.position.clone().add(out));
       dummy.rotateZ(a + (i % 2 ? Math.PI : 0));
