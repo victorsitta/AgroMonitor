@@ -3,68 +3,78 @@ import Scene from "./Scene";
 import Title from "./Title";
 
 /** valores estimados: a conta está em plano/06 */
-const PLANS = [
+const KIT = 11900;
+const MONTH = 109;
+const real = (v: number) => `R$ ${v.toLocaleString("pt-BR")}`;
+
+const LINES = [
   {
     tone: "kit",
     icon: Package,
-    when: "Uma vez",
     title: "Kit",
-    price: "R$ 11.900",
+    when: "uma vez",
+    price: KIT,
     unit: "por silo",
-    note: "Preço fechado no orçamento, pelo tamanho do silo e a distância.",
     items: ["Cabos de temperatura sob medida", "Central e sensor do ar", "Envio para a fazenda", "Guia de instalação passo a passo"],
-    out: "Instalação, obra civil e ponto de energia ficam por sua conta.",
+    note: "Instalação, obra civil e ponto de energia ficam por sua conta.",
   },
   {
     tone: "month",
     icon: BellRing,
-    when: "Por mês",
     title: "Acompanhamento",
-    price: "R$ 109",
+    when: "por mês",
+    price: MONTH,
     unit: "por silo, ao mês",
-    note: "Dá R$ 3,60 por dia. Um foco que passa um mês sem ninguém ver custa bem mais.",
     items: ["Temperatura e histórico, dia e noite", "Aviso no WhatsApp quando passa do limite", "Suporte com gente de verdade", "Central e cabos com cobertura"],
-    out: "Chip de celular, quando precisar, à parte.",
+    note: "Dá R$ 3,60 por dia. Chip de celular, quando precisar, à parte.",
   },
-] as const;
+];
 
+/** Planos: o texto de um lado e, do outro, a tabela de partida como uma folha de preços */
 const Prices = () => (
   <Scene id="contratar" layout="bare">
     <div className="lp-pricing">
       <div className="lp-pricing-say">
         <Title tag="Planos" lead="O kit uma vez," mark="o cuidado todo mês." stack />
         <p className="lp-side-lead">O preço final sai no orçamento, conforme o tamanho do silo e a distância. Estes são os valores de partida para um silo pequeno.</p>
-      <div className="lp-plans-cta">
-        <a className="lp-btn" href="#contato">Pedir orçamento</a>
-        <small>Resposta no mesmo dia útil, sem compromisso.</small>
-      </div>
+        <div className="lp-plans-cta">
+          <a className="lp-btn" href="#contato">Pedir orçamento</a>
+          <small>Resposta no mesmo dia útil, sem compromisso.</small>
+        </div>
       </div>
 
-      <div className="lp-plans" aria-label="Os dois planos, juntos">
-        <span className="lp-plans-plus" aria-hidden="true">+</span>
-        {PLANS.map(({ tone, icon: Icon, when, title, price, unit, note, items, out }) => (
-          <article key={tone} className={tone}>
-            <header>
-              <i><Icon size={18} strokeWidth={1.8} aria-hidden="true" /></i>
-              <h3>{title}</h3>
-              <span>{when}</span>
-            </header>
-            <p>
+      <div className="lp-sheet" aria-label="Tabela de partida">
+        <header>
+          <b>Tabela de partida</b>
+          <small>Um silo pequeno, valores de referência</small>
+        </header>
+        {LINES.map(({ tone, icon: Icon, title, when, price, unit, items, note }) => (
+          <article key={title} className={tone}>
+            <i><Icon size={20} strokeWidth={1.8} aria-hidden="true" /></i>
+            <div className="lp-sheet-what">
+              <h3>
+                {title} <span>{when}</span>
+              </h3>
+              <ul>
+                {items.map((item) => (
+                  <li key={item}><Check size={13} strokeWidth={3} aria-hidden="true" />{item}</li>
+                ))}
+              </ul>
+              <small>{note}</small>
+            </div>
+            <p className="lp-sheet-price">
               <small>a partir de</small>
-              <strong>{price}</strong>
+              <strong>{real(price)}</strong>
               <span>{unit}</span>
             </p>
-            {note && <p className="lp-plan-note">{note}</p>}
-            <ul>
-              {items.map((text) => (
-                <li key={text}><i><Check size={12} strokeWidth={3} aria-hidden="true" /></i> {text}</li>
-              ))}
-            </ul>
-            <footer>{out}</footer>
           </article>
         ))}
+        <footer>
+          <span>Primeiro mês, um silo</span>
+          <b>{real(KIT + MONTH)}</b>
+          <small>Depois, só a mensalidade. Sem fidelidade: para quando você quiser.</small>
+        </footer>
       </div>
-
     </div>
   </Scene>
 );
