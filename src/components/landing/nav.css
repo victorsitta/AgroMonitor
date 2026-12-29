@@ -1,0 +1,82 @@
+/* O menu do site, igual na página inicial, no login e no registro. Tudo dele está aqui.
+   Uma barra de vidro branco solta no centro, só do tamanho do que tem dentro (a mesma largura do cartão do login). */
+.lp .lp-nav { position: fixed; inset: 0 0 auto 0; z-index: 30; padding: 10px 0.9rem 0; color: var(--text); }
+.lp .lp-nav-in { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 1rem; max-width: 940px; height: 60px; margin: 0 auto; padding: 0 0.55rem 0 1.15rem; border-radius: 17px; }
+
+/* o vidro: embaça o que passa atrás, com um reflexo suave na diagonal e um fio de luz em toda a volta.
+   Fica neste elemento, e não no menu, porque lá prenderia o fundo escurecido do celular. */
+.lp .lp-nav-in::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; -webkit-backdrop-filter: blur(20px) saturate(1.7) brightness(1.5); backdrop-filter: blur(20px) saturate(1.7) brightness(1.5); box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px rgba(255, 255, 255, 0.7), 0 0 0 0.5px rgba(9, 40, 27, 0.16), 0 2px 5px rgba(9, 40, 27, 0.07), 0 20px 38px -20px rgba(9, 40, 27, 0.5);
+  background:
+    linear-gradient(112deg, transparent 8%, rgba(255, 255, 255, 0.7) 17%, transparent 27%, transparent 66%, rgba(255, 255, 255, 0.7) 76%, transparent 86%),
+    linear-gradient(rgba(255, 255, 255, 0.93), rgba(247, 252, 249, 0.8)); }
+
+.lp .lp-nav .lp-logo { gap: 0.5rem; margin: 0; font-size: 1.16rem; letter-spacing: -0.025em; white-space: nowrap; }
+.lp .lp-nav .lp-logo span { flex: none; width: auto; height: auto; border-radius: 0; background: none; color: #0b6040; }
+
+.lp .lp-links { display: flex; align-self: stretch; gap: 0.1rem; font-size: 0.97rem; font-weight: 500; }
+.lp .lp-links a { display: flex; align-items: center; padding: 0 0.8rem; color: #0d1c15; white-space: nowrap; transition: color 0.3s; }
+/* sobre o vidro, o verde do item atual precisa ser escuro para dar leitura */
+.lp .lp-links a:hover, .lp .lp-links a[aria-current] { color: #07472f; }
+/* o destaque da seção atual: um fundo verde claro com um tracinho, que desliza de um item para o outro */
+.lp .lp-nav-here { position: absolute; z-index: -1; left: 0; top: 50%; height: 40px; margin-top: -20px; border-radius: 10px; background: linear-gradient(#e3f4eb, #d5ecdf); box-shadow: inset 0 0 0 1px rgba(15, 138, 88, 0.16); transition: transform 0.45s cubic-bezier(0.3, 0.8, 0.3, 1), width 0.45s cubic-bezier(0.3, 0.8, 0.3, 1); animation: lp-nav-fade 0.3s ease; }
+.lp .lp-nav-here::after { content: ""; position: absolute; left: 50%; bottom: 4px; width: 16px; height: 2.5px; margin-left: -8px; border-radius: 2px; background: #0f8a58; }
+
+.lp .lp-nav-actions { display: flex; align-items: center; gap: 0.5rem; }
+.lp .lp-enter, .lp .lp-quote { display: inline-flex; align-items: center; justify-content: center; height: 42px; padding: 0 1.1rem; border: 1px solid #0b6040; border-radius: 11px; font-size: 0.95rem; font-weight: 600; white-space: nowrap; transition: background 0.2s, border-color 0.2s, box-shadow 0.2s; }
+.lp .lp-enter { border-color: rgba(11, 96, 64, 0.4); background: rgba(255, 255, 255, 0.85); color: #0b6040; }
+.lp .lp-enter:hover { border-color: #0b6040; background: #fff; }
+/* no login e no registro é aqui que a pessoa está: o mesmo verde claro do destaque */
+.lp .lp-enter.active { border-color: #0f8a58; background: linear-gradient(#e3f4eb, #d5ecdf); color: #07472f; }
+.lp .lp-quote { background: linear-gradient(#128058, #0a5b3b); color: #fff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 6px 14px -6px rgba(10, 91, 59, 0.65); }
+.lp .lp-quote:hover { background: linear-gradient(#0f7550, #084b32); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 9px 18px -6px rgba(10, 91, 59, 0.8); }
+
+.lp .lp-menu { display: none; flex: none; width: 44px; height: 44px; place-items: center; border-radius: 9px; color: var(--text); }
+.lp .lp-drawer, .lp .lp-scrim { display: none; }
+
+/* tela estreita: os links descem num painel logo abaixo da barra */
+@media (max-width: 999px) {
+  .lp .lp-links { display: none; }
+  .lp .lp-nav-actions { margin-left: auto; }
+  .lp .lp-menu { display: grid; }
+  .lp .lp-scrim { display: block; position: fixed; inset: 0; z-index: -1; background: rgba(9, 28, 20, 0.35); touch-action: none; animation: lp-nav-fade 0.2s ease; }
+  .lp .lp-drawer { display: grid; max-width: 940px; max-height: calc(100vh - 90px); max-height: calc(100dvh - 90px); overflow: auto; margin: 8px auto 0; padding: 0.35rem 1.1rem 1.1rem; border-radius: 15px; background: #fff; box-shadow: 0 24px 44px -24px rgba(9, 40, 27, 0.6); animation: lp-nav-fade 0.2s ease; }
+  .lp .lp-drawer-link { display: flex; align-items: center; min-height: 50px; border-bottom: 1px solid #edf2ef; font-size: 1.02rem; font-weight: 500; }
+  .lp .lp-drawer-link::before { content: ""; width: 0; height: 20px; border-radius: 3px; background: #0f8a58; }
+  .lp .lp-drawer-link[aria-current] { color: #0b6040; font-weight: 600; }
+  .lp .lp-drawer-link[aria-current]::before { width: 3px; margin-right: 0.7rem; }
+  .lp .lp-drawer-actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 0.6rem; margin-top: 1rem; }
+  .lp .lp-drawer-actions a { height: 46px; }
+}
+/* tablet: Entrar e Pedir orçamento já estão na barra */
+@media (min-width: 600px) and (max-width: 999px) {
+  .lp .lp-drawer { padding-bottom: 0.35rem; }
+  .lp .lp-drawer-actions { display: none; }
+}
+
+/* celular: os botões ficam dentro do menu aberto */
+@media (max-width: 599px) {
+  .lp .lp-nav { padding: 8px 0.65rem 0; }
+  .lp .lp-nav-in { height: 54px; }
+  .lp .lp-nav-actions { display: none; }
+}
+
+/* celular deitado */
+@media (orientation: landscape) and (max-height: 540px) {
+  .lp .lp-nav { padding-top: 5px; }
+  .lp .lp-nav-in { height: 48px; }
+  .lp .lp-enter, .lp .lp-quote { height: 36px; }
+  .lp .lp-nav-here { height: 34px; margin-top: -17px; }
+}
+@media (max-width: 999px) and (orientation: landscape) and (max-height: 540px) {
+  .lp .lp-drawer { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1.5rem; max-height: calc(100dvh - 70px); }
+  .lp .lp-drawer-actions { grid-column: 1 / -1; }
+}
+
+@keyframes lp-nav-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .lp .lp-scrim, .lp .lp-drawer, .lp .lp-nav-here { animation: none; }
+  .lp .lp-nav-here { transition: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .lp .lp-nav-in::before { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; }
+}

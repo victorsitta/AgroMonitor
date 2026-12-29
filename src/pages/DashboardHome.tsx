@@ -1,143 +1,191 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { sensors, alerts, silos, temperatureHistory, humidityHistory } from "@/data/mockData";
-import { Thermometer, Droplets, Cpu, Bell, AlertTriangle } from "lucide-react";
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
-import { motion } from "framer-motion";
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { Bell, Boxes, ListChecks, Radio, Settings2, Thermometer, Truck, Warehouse } from "lucide-react";
+import PageHeader from "@/components/app/PageHeader";
+import Stat from "@/components/app/Stat";
+import ActionList from "@/components/home/ActionList";
+import Fleet from "@/components/home/Fleet";
+import OutsideAir from "@/components/home/OutsideAir";
+import SiloCard from "@/components/home/SiloCard";
+import Stock from "@/components/home/Stock";
+import Today from "@/components/home/Today";
+import Panel from "@/components/silo/Panel";
+import { ago, LEVEL_COLOR, LEVEL_ICON, FilterBar, Segmented, SOFT_ITEMS } from "@/components/silo/ui";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { gateway } from "@/data/equipment";
+import { silos } from "@/data/siloData";
+import { isPending, useAlerts } from "@/lib/alerts";
+import { todayKey } from "@/lib/dates";
+import { isOpen, useLogistics } from "@/lib/logisticsStore";
+import { headline, LIMITS, SITUATION_RANK } from "@/lib/siloRules";
+import { tonsAt, useSiloItems, type SiloItem } from "@/lib/siloStore";
+import { usePageTitle } from "@/lib/usePageTitle";
+import { useSettings } from "@/lib/settingsStore";
 
-const statusColor = { optimal: "bg-primary", warning: "bg-agro-gold", critical: "bg-destructive" };
+/** "Outros" junta vazio e sem medição, para o filtro nunca esconder um silo sem dizer */
+type Group = "todos" | "critico" | "atencao" | "normal" | "outros";
+const GROUP_LABEL: Record<Group, string> = { todos: "Todos", critico: "Crítico", atencao: "Atenção", normal: "Normal", outros: "Sem leitura" };
+const groupOf = ({ situation }: SiloItem): Group => (situation === "vazio" || situation === "sem-medicao" ? "outros" : situation);
+
+const ORDERS: Record<string, { label: string; compare: (a: SiloItem, b: SiloItem) => number }> = {
+  urgencia: { label: "Mais urgente", compare: (a, b) => SITUATION_RANK[a.situation] - SITUATION_RANK[b.situation] },
+  quente: { label: "Mais quente", compare: (a, b) => (b.evaluation.hottest?.value ?? 0) - (a.evaluation.hottest?.value ?? 0) },
+  cheio: { label: "Mais cheio", compare: (a, b) => tonsAt(b.silo, b.settings) / b.silo.capacityT - tonsAt(a.silo, a.settings) / a.silo.capacityT },
+  nome: { label: "Nome", compare: (a, b) => a.silo.name.localeCompare(b.silo.name, "pt-BR") },
+};
+
+const GRAINS = [...new Set(silos.map((s) => s.grain))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+const tons = (n: number) => n.toLocaleString("pt-BR");
 
 const DashboardHome = () => {
-  const activeSensors = sensors.filter((s) => s.status === "active").length;
-  const activeAlerts = alerts.filter((a) => !a.read).length;
-  const avgTemp = +(sensors.filter((s) => s.type === "temperature" && s.status !== "inactive").reduce((a, s) => a + s.lastReading, 0) / sensors.filter((s) => s.type === "temperature" && s.status !== "inactive").length).toFixed(1);
-  const avgHum = +(sensors.filter((s) => s.type === "humidity" && s.status !== "inactive").reduce((a, s) => a + s.lastReading, 0) / sensors.filter((s) => s.type === "humidity" && s.status !== "inactive").length).toFixed(1);
+  usePageTitle("Início");
+  const [now] = useState(() => Date.now());
+  const items = useSiloItems(now);
+  const alerts = useAlerts(now);
+  const { loads } = useLogistics();
+  const { farm } = useSettings();
+  const [group, setGroup] = useState<Group>("todos");
+  const [grain, setGrain] = useState("todos");
+  const [order, setOrder] = useState("urgencia");
 
-  const summaryCards = [
-    { title: "Sensores Ativos", value: `${activeSensors}/${sensors.length}`, icon: Cpu, color: "text-primary" },
-    { title: "Alertas Ativos", value: activeAlerts, icon: Bell, color: "text-destructive" },
-    { title: "Temperatura Média", value: `${avgTemp}°C`, icon: Thermometer, color: "text-agro-gold" },
-    { title: "Umidade Média", value: `${avgHum}%`, icon: Droplets, color: "text-blue-500" },
-  ];
+  const pending = alerts.filter(isPending);
+  const groups = (Object.keys(GROUP_LABEL) as Group[])
+    .map((g) => ({ g, count: g === "todos" ? items.length : items.filter((i) => groupOf(i) === g).length }))
+    .filter(({ g, count }) => count > 0 || g === group);
+  const shown = items
+    .filter((i) => (group === "todos" || groupOf(i) === group) && (grain === "todos" || i.silo.grain === grain))
+    .sort(ORDERS[order].compare);
 
-  const recentAlerts = alerts.slice(0, 4);
+  const points = items.flatMap((i) => i.evaluation.points);
+  const muted = points.filter((p) => p.ageMin > LIMITS.muteAfterMin).length;
+  const lastAge = Math.min(...points.map((p) => p.ageMin));
+  const connected = lastAge <= gateway.intervalMin;
+  const stored = items.reduce((s, i) => s + tonsAt(i.silo, i.settings), 0);
+  const capacity = items.reduce((s, i) => s + i.silo.capacityT, 0);
+  const today = todayKey();
+  const todayLoads = loads.filter((l) => l.day === today && l.status !== "cancelada");
+  const onRoad = todayLoads.filter((l) => l.status === "saiu").length;
+  const openToday = todayLoads.filter(isOpen).length;
+  const openAlerts = pending.filter((a) => a.status === "aberto").length;
+  const critical = pending.some((a) => a.level === "critico");
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold font-display">Dashboard</h1>
-        <p className="text-muted-foreground text-sm">Visão geral do monitoramento</p>
+    <div className="space-y-3">
+      <PageHeader
+        title={headline(items.map((i) => ({ name: i.silo.name, situation: i.situation })))}
+        description={`${farm.name} · ${items.length} silos · leitura ${ago(lastAge)}`}
+      />
+
+      <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
+        <Stat icon={Radio} label="Central" value={connected ? "Em contato" : "Sem contato"} hint={`envia a cada ${gateway.intervalMin} min`} color={connected ? LEVEL_COLOR.normal : LEVEL_COLOR.atencao} />
+        <Stat icon={Thermometer} label="Sensores" value={`${points.length - muted} de ${points.length}`} hint={muted ? `${muted} sem sinal` : "todos enviando"} color={muted ? LEVEL_COLOR.atencao : LEVEL_COLOR.normal} />
+        <Stat icon={Bell} label="Avisos" value={pending.length} hint={openAlerts ? `${openAlerts} sem ninguém` : pending.length ? "todos com alguém" : "nenhum aberto"} color={critical ? LEVEL_COLOR.critico : pending.length ? LEVEL_COLOR.atencao : LEVEL_COLOR.normal} />
+        <Stat icon={Warehouse} label="Armazenado" value={tons(stored)} unit="t" hint={`${Math.round((stored / capacity) * 100)}% do espaço`} />
+        <Stat icon={Truck} label="Cargas hoje" value={todayLoads.length} hint={todayLoads.length ? `${onRoad} na estrada, ${openToday} a sair` : "nenhuma marcada"} className="max-md:col-span-2" />
       </div>
 
-      {/* Summary Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {summaryCards.map((c, i) => (
-          <motion.div key={i} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1 }}>
-            <Card className="glass-card hover-lift">
-              <CardContent className="p-4 flex items-center gap-4">
-                <div className={`w-10 h-10 rounded-lg bg-muted flex items-center justify-center ${c.color}`}>
-                  <c.icon className="w-5 h-5" />
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground">{c.title}</p>
-                  <p className="text-xl font-bold font-display">{c.value}</p>
-                </div>
-              </CardContent>
-            </Card>
-          </motion.div>
-        ))}
+      <Panel
+        icon={Boxes}
+        title="Seus silos"
+        side={
+          <span className="flex items-center gap-3 text-xs">
+            <span className="hidden text-muted-foreground sm:inline">cor = temperatura de cada sensor</span>
+            <Link to="/dashboard/settings?aba=fazenda" className="flex items-center gap-1 font-semibold text-primary hover:underline">
+              <Settings2 className="h-3.5 w-3.5" aria-hidden /> Cadastrar e editar silos
+            </Link>
+          </span>
+        }
+        bodyClassName=""
+      >
+        <Fleet items={items} />
+      </Panel>
+
+      <div className="grid gap-3 lg:grid-cols-[1fr_21rem]">
+        <Panel
+          icon={ListChecks}
+          title="O que fazer agora"
+          side={pending.length > 0 && <span className="text-xs font-medium text-muted-foreground">{pending.length === 1 ? "1 aviso" : `${pending.length} avisos`}</span>}
+          bodyClassName=""
+        >
+          <ActionList alerts={pending} now={now} />
+        </Panel>
+        <div className="flex min-w-0 flex-col gap-3">
+          <Today />
+          <Stock items={items} />
+          <OutsideAir now={now} />
+        </div>
       </div>
 
-      {/* Charts */}
-      <div className="grid lg:grid-cols-2 gap-6">
-        <Card className="glass-card">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base font-display flex items-center gap-2"><Thermometer className="w-4 h-4 text-agro-gold" />Temperatura (°C)</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ResponsiveContainer width="100%" height={250}>
-              <LineChart data={temperatureHistory}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                <XAxis dataKey="time" tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
-                <YAxis tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
-                <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 8 }} />
-                <Legend />
-                <Line type="monotone" dataKey="feijao" name="Feijão" stroke="hsl(142, 60%, 45%)" strokeWidth={2} dot={false} />
-                <Line type="monotone" dataKey="milho" name="Milho" stroke="hsl(38, 92%, 50%)" strokeWidth={2} dot={false} />
-                <Line type="monotone" dataKey="cafe" name="Café" stroke="hsl(0, 72%, 51%)" strokeWidth={2} dot={false} />
-              </LineChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
-
-        <Card className="glass-card">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base font-display flex items-center gap-2"><Droplets className="w-4 h-4 text-blue-500" />Umidade (%)</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ResponsiveContainer width="100%" height={250}>
-              <LineChart data={humidityHistory}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                <XAxis dataKey="time" tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
-                <YAxis tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
-                <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 8 }} />
-                <Legend />
-                <Line type="monotone" dataKey="feijao" name="Feijão" stroke="hsl(142, 60%, 45%)" strokeWidth={2} dot={false} />
-                <Line type="monotone" dataKey="milho" name="Milho" stroke="hsl(38, 92%, 50%)" strokeWidth={2} dot={false} />
-                <Line type="monotone" dataKey="cafe" name="Café" stroke="hsl(0, 72%, 51%)" strokeWidth={2} dot={false} />
-              </LineChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Silos Grid + Recent Alerts */}
-      <div className="grid lg:grid-cols-2 gap-6">
-        <Card className="glass-card">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base font-display">Status dos Silos</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-              {silos.map((silo) => (
-                <div key={silo.id} className="p-3 rounded-xl border border-border hover:border-primary/50 transition-colors cursor-pointer">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-bold font-display">{silo.name}</span>
-                    <span className={`w-2.5 h-2.5 rounded-full ${statusColor[silo.status]} ${silo.status === "critical" ? "animate-pulse-green" : ""}`} />
-                  </div>
-                  <p className="text-[10px] text-muted-foreground">{silo.grain}</p>
-                  <div className="mt-2 h-1.5 rounded-full bg-muted overflow-hidden">
-                    <div className={`h-full rounded-full ${statusColor[silo.status]}`} style={{ width: `${(silo.filled / silo.capacity) * 100}%` }} />
-                  </div>
-                  <div className="flex justify-between mt-1 text-[10px] text-muted-foreground">
-                    <span>{silo.temperature}°C</span>
-                    <span>{silo.humidity}%</span>
-                  </div>
-                </div>
+      <section aria-label="Lista de silos" className="space-y-2">
+        <FilterBar>
+          <Segmented<Group>
+            label="Situação"
+            value={group}
+            onChange={setGroup}
+            options={groups.map(({ g, count }) => {
+              const level = g === "todos" || g === "outros" ? undefined : g;
+              const Icon = level && LEVEL_ICON[level];
+              return {
+                value: g,
+                label: (
+                  <>
+                    {Icon && <Icon className="h-3.5 w-3.5 max-sm:hidden" style={{ color: LEVEL_COLOR[level] }} aria-hidden />}
+                    {GROUP_LABEL[g]} <span className="tabular-nums opacity-70">{count}</span>
+                  </>
+                ),
+              };
+            })}
+          />
+          <Select value={grain} onValueChange={setGrain}>
+            <SelectTrigger aria-label="Grão" className="h-8 flex-1 text-xs sm:ml-auto sm:w-36 sm:flex-none">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent className={SOFT_ITEMS}>
+              <SelectItem value="todos">Todos os grãos</SelectItem>
+              {GRAINS.map((g) => (
+                <SelectItem key={g} value={g}>
+                  {g}
+                </SelectItem>
               ))}
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="glass-card">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base font-display flex items-center gap-2"><AlertTriangle className="w-4 h-4 text-agro-gold" />Alertas Recentes</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              {recentAlerts.map((a) => (
-                <div key={a.id} className={`p-3 rounded-lg border transition-colors hover:bg-muted/50 ${!a.read ? "border-l-4" : ""} ${a.severity === "critical" ? "border-l-destructive" : a.severity === "warning" ? "border-l-agro-gold" : "border-l-primary"}`}>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-medium">{a.title}</span>
-                    <span className={`text-[10px] px-2 py-0.5 rounded-full ${a.severity === "critical" ? "bg-destructive/10 text-destructive" : a.severity === "warning" ? "bg-agro-gold/10 text-agro-gold" : "bg-primary/10 text-primary"}`}>{a.severity}</span>
-                  </div>
-                  <p className="text-xs text-muted-foreground mt-1">{a.description}</p>
-                  <p className="text-[10px] text-muted-foreground mt-1">{a.timestamp}</p>
-                </div>
+            </SelectContent>
+          </Select>
+          <Select value={order} onValueChange={setOrder}>
+            <SelectTrigger aria-label="Ordenar por" className="h-8 flex-1 text-xs sm:w-36 sm:flex-none">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent className={SOFT_ITEMS}>
+              {Object.entries(ORDERS).map(([key, o]) => (
+                <SelectItem key={key} value={key}>
+                  {o.label}
+                </SelectItem>
               ))}
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+            </SelectContent>
+          </Select>
+        </FilterBar>
+        {shown.length > 0 ? (
+          <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+            {shown.map((item) => (
+              <SiloCard key={item.silo.id} item={item} now={now} />
+            ))}
+          </ul>
+        ) : (
+          <p className="flex items-center gap-2 py-3 text-sm text-muted-foreground">
+            Nenhum silo com esses filtros.
+            <Button variant="link" size="sm" className="h-auto p-0" onClick={() => (setGroup("todos"), setGrain("todos"))}>
+              Limpar filtros
+            </Button>
+          </p>
+        )}
+      </section>
+
+      <p className="text-xs text-muted-foreground">
+        Temperatura do ponto mais quente de cada silo. Limites por grão em{" "}
+        <Link to="/dashboard/settings" className="text-primary hover:underline">
+          Configurações
+        </Link>
+        , a validar com um agrônomo.
+      </p>
     </div>
   );
 };

@@ -1,20 +1,52 @@
-import { Card, CardContent } from "@/components/ui/card";
-import { Settings } from "lucide-react";
+/**
+ * Configurações em abas: fazenda, avisos, limites, conexão e conta.
+ * A aba fica na URL (?aba=) para o link de outras telas cair no lugar certo.
+ */
+import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import PageHeader from "@/components/app/PageHeader";
+import AccountTab from "@/components/settings/AccountTab";
+import ConnectionTab from "@/components/settings/ConnectionTab";
+import ContactsTab from "@/components/settings/ContactsTab";
+import FarmTab from "@/components/settings/FarmTab";
+import LimitsTab from "@/components/settings/LimitsTab";
+import { FilterBar, Segmented } from "@/components/silo/ui";
+import { useSiloItems } from "@/lib/siloStore";
+import { usePageTitle } from "@/lib/usePageTitle";
 
-const SettingsPage = () => (
-  <div className="space-y-6">
-    <div>
-      <h1 className="text-2xl font-bold font-display">Configurações</h1>
-      <p className="text-muted-foreground text-sm">Gerencie suas preferências</p>
+type Tab = "fazenda" | "avisos" | "limites" | "conexao" | "conta";
+const TABS: { value: Tab; label: string }[] = [
+  { value: "fazenda", label: "Fazenda e silos" },
+  { value: "avisos", label: "Avisos e contatos" },
+  { value: "limites", label: "Limites por grão" },
+  { value: "conexao", label: "Conexão da central" },
+  { value: "conta", label: "Conta" },
+];
+const isTab = (v: string | null): v is Tab => TABS.some((t) => t.value === v);
+
+const SettingsPage = () => {
+  usePageTitle("Configurações");
+  const [now] = useState(() => Date.now());
+  const items = useSiloItems(now);
+  const [params, setParams] = useSearchParams();
+  const raw = params.get("aba");
+  const tab: Tab = isTab(raw) ? raw : "fazenda";
+  const setTab = (t: Tab) => setParams(t === "fazenda" ? {} : { aba: t }, { replace: true });
+
+  return (
+    <div className="space-y-3">
+      <PageHeader title="Configurações" description="fazenda, quem é avisado, limites por grão e a central" />
+      <FilterBar>
+        <Segmented<Tab> label="Seção" value={tab} onChange={setTab} options={TABS} />
+      </FilterBar>
+      {tab === "fazenda" && <FarmTab />}
+      {tab === "avisos" && <ContactsTab />}
+      {tab === "limites" && <LimitsTab />}
+      {tab === "conexao" && <ConnectionTab items={items} />}
+      {tab === "conta" && <AccountTab />}
+      <p className="text-xs text-muted-foreground">Configurações de exemplo, guardadas só neste navegador.</p>
     </div>
-    <Card className="glass-card">
-      <CardContent className="p-12 text-center">
-        <Settings className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-        <h3 className="text-lg font-bold font-display mb-2">Em breve</h3>
-        <p className="text-sm text-muted-foreground">As configurações serão disponibilizadas em uma próxima atualização.</p>
-      </CardContent>
-    </Card>
-  </div>
-);
+  );
+};
 
 export default SettingsPage;

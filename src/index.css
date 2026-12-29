@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&family=Caveat:wght@500&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -95,6 +95,45 @@
     --sidebar-accent-foreground: 150 15% 90%;
     --sidebar-border: 160 20% 15%;
     --sidebar-ring: 142 60% 45%;
+  }
+}
+
+/* A plataforma (área logada) tem o próprio tema: neutro, sóbrio, de software profissional.
+   Fica numa classe para não mexer no site de apresentação, que usa as cores acima. */
+.app {
+  --background: 210 20% 97%;
+  --foreground: 215 28% 12%;
+  --card: 0 0% 100%;
+  --card-foreground: 215 28% 12%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 215 28% 12%;
+  --primary: 148 58% 30%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 210 20% 94%;
+  --secondary-foreground: 215 25% 20%;
+  --muted: 210 20% 95%;
+  --muted-foreground: 215 14% 42%;
+  --accent: 148 40% 93%;
+  --accent-foreground: 215 28% 12%;
+  --border: 214 20% 88%;
+  --input: 214 20% 84%;
+  --ring: 148 58% 30%;
+  --radius: 0.5rem;
+  --sidebar-background: 200 30% 9%;
+  --sidebar-foreground: 210 20% 92%;
+  font-family: 'Inter', sans-serif;
+  font-feature-settings: 'cv11', 'ss03';
+}
+
+.app :is(h1, h2, h3, h4, h5, h6),
+.app .font-display {
+  font-family: 'Inter', sans-serif;
+  letter-spacing: -0.01em;
+}
+
+@media print {
+  .app {
+    --background: 0 0% 100%;
   }
 }
 

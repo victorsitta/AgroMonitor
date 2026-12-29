@@ -1,59 +1,111 @@
-import { useState, useEffect } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type AnchorHTMLAttributes } from "react";
 import { Link } from "react-router-dom";
-import { Menu, X, Leaf } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Leaf, Menu, X } from "lucide-react";
+import "./nav.css";
 
-const Navbar = () => {
-  const [scrolled, setScrolled] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
+/** na ordem em que as seções aparecem na página, para o destaque andar sempre para a frente ao rolar */
+const LINKS = [
+  { label: "Início", id: "inicio" },
+  { label: "Equipamento", id: "kit" },
+  { label: "Quem somos", id: "sobre" },
+  { label: "Planos", id: "contratar" },
+];
+
+/** link para uma seção: na própria página inicial é só a âncora; fora dela, volta para o site */
+const Section = ({ id, away, ...props }: AnchorHTMLAttributes<HTMLAnchorElement> & { id: string; away: boolean }) =>
+  away ? <Link to={`/#${id}`} {...props} /> : <a href={`#${id}`} {...props} />;
+
+/** fica marcado no login e no registro, que são a mesma área */
+const Enter = ({ away }: { away: boolean }) => (
+  <Link className={away ? "lp-enter active" : "lp-enter"} to="/login">Entrar</Link>
+);
+
+const Quote = ({ away, onClick }: { away: boolean; onClick?: () => void }) => (
+  <Section className="lp-quote" id="contato" away={away} onClick={onClick}>
+    Pedir orçamento
+  </Section>
+);
+
+/** `away`: o menu está fora da página inicial (login e registro) */
+const Navbar = ({ away = false }: { away?: boolean }) => {
+  const [open, setOpen] = useState(false);
+  const [current, setCurrent] = useState(away ? "" : "inicio");
+  const bar = useRef<HTMLDivElement>(null);
+  const [here, setHere] = useState<{ left: number; width: number } | null>(null);
 
   useEffect(() => {
-    const handler = () => setScrolled(window.scrollY > 50);
-    window.addEventListener("scroll", handler);
+    if (away) return;
+    const handler = () => {
+      const passed = LINKS.filter(({ id }) => (document.getElementById(id)?.getBoundingClientRect().top ?? Infinity) < window.innerHeight * 0.4);
+      setCurrent(passed[passed.length - 1]?.id ?? "inicio");
+    };
+    handler();
+    window.addEventListener("scroll", handler, { passive: true });
     return () => window.removeEventListener("scroll", handler);
-  }, []);
+  }, [away]);
 
-  const links = [
-    { label: "Como Funciona", href: "#como-funciona" },
-    { label: "Features", href: "#features" },
-    { label: "Grãos", href: "#graos" },
-    { label: "Planos", href: "#planos" },
-  ];
+  // o destaque desliza até o link da seção atual; no login e no registro, quem fica marcado é o "Entrar"
+  useLayoutEffect(() => {
+    const box = bar.current;
+    if (!box) return;
+    const place = () => {
+      const at = box.querySelector(".lp-links [aria-current]")?.getBoundingClientRect();
+      setHere(at?.width ? { left: at.left - box.getBoundingClientRect().left, width: at.width } : null);
+    };
+    place();
+    // a largura dos links muda com a janela e quando a fonte termina de carregar
+    const watch = new ResizeObserver(place);
+    watch.observe(box);
+    box.querySelectorAll(".lp-links, .lp-nav-actions").forEach((el) => watch.observe(el));
+    return () => watch.disconnect();
+  }, [current]);
+
+  // menu aberto: fecha com Esc ou quando a tela fica larga
+  useEffect(() => {
+    if (!open) return;
+    const close = () => setOpen(false);
+    const key = (e: KeyboardEvent) => e.key === "Escape" && close();
+    const wide = window.matchMedia("(min-width: 1000px)");
+    window.addEventListener("keydown", key);
+    wide.addEventListener("change", close);
+    return () => {
+      window.removeEventListener("keydown", key);
+      wide.removeEventListener("change", close);
+    };
+  }, [open]);
 
   return (
-    <nav className={`fixed top-0 w-full z-50 transition-all duration-500 ${scrolled ? "bg-background/95 backdrop-blur-md shadow-lg border-b border-border" : "bg-transparent"}`}>
-      <div className="container mx-auto flex items-center justify-between py-4 px-4">
-        <Link to="/" className="flex items-center gap-2">
-          <div className="w-10 h-10 rounded-lg gradient-agro flex items-center justify-center">
-            <Leaf className="w-6 h-6 text-primary-foreground" />
-          </div>
-          <span className="text-xl font-bold font-display text-foreground">AgroMonitor</span>
-        </Link>
-
-        <div className="hidden md:flex items-center gap-8">
-          {links.map(l => (
-            <a key={l.href} href={l.href} className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors">{l.label}</a>
+    <nav className="lp-nav">
+      {open && <div className="lp-scrim" aria-hidden="true" onClick={() => setOpen(false)} />}
+      <div className="lp-nav-in" ref={bar}>
+        <Section id="inicio" away={away} className="lp-logo">
+          <span><Leaf size={22} aria-hidden /></span>
+          AgroMonitor
+        </Section>
+        <div className="lp-links">
+          {LINKS.map(({ label, id }) => (
+            <Section key={id} id={id} away={away} aria-current={current === id ? "location" : undefined}>{label}</Section>
           ))}
         </div>
-
-        <div className="hidden md:flex items-center gap-3">
-          <Button variant="ghost" asChild><Link to="/login">Entrar</Link></Button>
-          <Button asChild className="gradient-agro border-0"><Link to="/register">Comece Agora</Link></Button>
+        <div className="lp-nav-actions">
+          <Enter away={away} />
+          <Quote away={away} />
         </div>
-
-        <button className="md:hidden text-foreground" onClick={() => setMobileOpen(!mobileOpen)}>
-          {mobileOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+        <button type="button" className="lp-menu" aria-label={open ? "Fechar menu" : "Abrir menu"} aria-expanded={open} onClick={() => setOpen(!open)}>
+          {open ? <X /> : <Menu />}
         </button>
+        {here && <i className="lp-nav-here" aria-hidden="true" style={{ width: here.width, transform: `translateX(${here.left}px)` }} />}
       </div>
-
-      {mobileOpen && (
-        <div className="md:hidden bg-background/95 backdrop-blur-md border-b border-border p-4 space-y-3 animate-fade-in">
-          {links.map(l => (
-            <a key={l.href} href={l.href} className="block text-sm font-medium text-muted-foreground hover:text-primary py-2" onClick={() => setMobileOpen(false)}>{l.label}</a>
+      {open && (
+        <div className="lp-drawer">
+          {LINKS.map(({ label, id }) => (
+            <Section key={id} id={id} away={away} className="lp-drawer-link" aria-current={current === id ? "location" : undefined} onClick={() => setOpen(false)}>
+              {label}
+            </Section>
           ))}
-          <div className="flex gap-3 pt-2">
-            <Button variant="ghost" asChild className="flex-1"><Link to="/login">Entrar</Link></Button>
-            <Button asChild className="flex-1 gradient-agro border-0"><Link to="/register">Comece Agora</Link></Button>
+          <div className="lp-drawer-actions">
+            <Enter away={away} />
+            <Quote away={away} onClick={() => setOpen(false)} />
           </div>
         </div>
       )}

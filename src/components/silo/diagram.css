@@ -1,0 +1,38 @@
+.diagram-fan {
+  animation: diagram-fan 1.1s linear infinite;
+}
+
+.diagram-pulse {
+  animation: diagram-pulse 1.8s ease-out infinite;
+  pointer-events: none;
+}
+
+.diagram-cell:hover .diagram-rect,
+.diagram-cell:focus-visible .diagram-rect {
+  stroke: hsl(var(--foreground) / 0.8);
+  stroke-width: 2;
+}
+
+@keyframes diagram-fan {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes diagram-pulse {
+  from {
+    transform: scale(0.5);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .diagram-fan,
+  .diagram-pulse {
+    animation: none;
+  }
+}

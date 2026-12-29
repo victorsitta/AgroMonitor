@@ -1,0 +1,24 @@
+/* Títulos das seções. O :where mantém o peso baixo, para cada seção poder ajustar o seu. */
+:where(.lp-title) .lp-eyebrow { display: block; margin: 0 0 0.7rem; font-size: 0.92rem; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--green); }
+.lp .lp-title h2 { line-height: 1.08; letter-spacing: -0.035em; font-weight: 700; text-wrap: balance; }
+.lp .lp-title.stack em { display: table; margin-top: 0.06em; }
+.lp .lp-title em,
+.lp .lp-panel h2 em { padding-bottom: 0.06em; background: linear-gradient(currentColor, currentColor) left bottom / 0% 0.08em no-repeat; -webkit-box-decoration-break: clone; box-decoration-break: clone; transition: background-size 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.45s; }
+.lp .lp-title.in em,
+.lp .lp-step.in .lp-panel h2 em { background-size: 100% 0.08em; }
+.lp .lp-panel h2 { font-weight: 700; letter-spacing: -0.03em; }
+
+/* a etiqueta entra primeiro, o título logo depois */
+.lp-title > * { opacity: 0; transform: translateY(16px); transition: opacity 0.6s ease, transform 0.6s ease; }
+.lp-title > h2 { transition-delay: 0.12s; }
+.lp-title.in > * { opacity: 1; transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-title > * { opacity: 1; transform: none; transition: none; }
+  .lp .lp-title em, .lp .lp-panel h2 em { transition: none; }
+}
+
+/* preços dos planos */
+@media (max-width: 599px) {
+  /* planos e rodapé em uma tela só */
+}
