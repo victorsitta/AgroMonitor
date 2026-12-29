@@ -8,9 +8,9 @@ const HELLO = "Olá! Vi o site do AgroMonitor e quero conversar.";
 
 /** o que a pessoa leva, dito sem rodeio */
 const FACTS = [
-  [Package, "O kit é nosso", "Cabos, central e sensor do ar saem daqui montados e testados. Nada para comprar por fora."],
-  [HardHat, "A instalação é sua", "Com o nosso guia e suporte. Nos cabos dentro do silo, um técnico habilitado."],
-  [MessageCircle, "Quem atende é gente", "No WhatsApp, do outro lado tem alguém que conhece a sua instalação."],
+  [Package, "A gente manda o kit", "Cabos na medida do seu silo, central e sensor do ar. Chega montado e testado, sem nada para comprar por fora."],
+  [HardHat, "Você instala, a gente orienta", "A central e o sensor do ar seguem o nosso guia. Os cabos dentro do silo, um técnico habilitado da sua confiança coloca."],
+  [MessageCircle, "A gente acompanha e avisa", "Olhamos o seu silo todo dia. Passou do limite, o aviso chega no seu WhatsApp, e quem responde conhece a sua instalação."],
 ] as const;
 
 /** [pergunta curta, resposta] */
@@ -32,8 +32,8 @@ const About = () => {
     <Scene id="sobre" layout="bare" className="lp-dark">
       <div className="lp-about">
         <div className="lp-about-say">
-          <Title tag="Quem somos" lead="Uma equipe pequena" mark="que cuida do seu grão." stack />
-          <p className="lp-side-lead">Cuidamos da temperatura do grão dos outros como se fosse o nosso. Do envio do equipamento ao suporte, você fala com a mesma gente.</p>
+          <Title tag="Quem somos" lead="Uma equipe pequena," mark="só de grão guardado." stack />
+          <p className="lp-side-lead">Fazemos uma coisa só: deixar o produtor saber o que acontece dentro do silo sem subir nele. Em três partes, é assim que funciona com a gente:</p>
           <ul className="lp-about-facts">
             {FACTS.map(([Icon, title, text]) => (
               <li key={title}>
@@ -46,13 +46,13 @@ const About = () => {
             ))}
           </ul>
           <p className="lp-about-now">
-            <b>Primeiras instalações em 2026.</b> Poucas vagas na primeira turma, com acompanhamento de perto. Quer ser uma delas?
+            <b>Estamos começando em 2026.</b> As primeiras fazendas entram com acompanhamento de perto e preço de partida. Quer ser uma delas?
           </p>
           <a className="lp-about-wa" href={`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(HELLO)}`} target="_blank" rel="noreferrer">
             <i><MessageCircle size={20} aria-hidden="true" /></i>
             <span>
               <b>{WHATSAPP_LABEL}</b>
-              <small>Chame no WhatsApp, em horário comercial</small>
+              <small>Chame no WhatsApp. Respondemos em horário comercial</small>
             </span>
             <ChevronDown size={18} className="lp-about-wa-go" aria-hidden="true" />
           </a>
@@ -60,7 +60,7 @@ const About = () => {
         </div>
 
         <div className="lp-faq-list">
-          <p className="lp-faq-title">O que mais perguntam</p>
+          <p className="lp-faq-title">O que perguntam antes de fechar</p>
           {FAQ.map(([question, answer], i) => (
             <div key={question} className={open === i ? "open" : undefined}>
               <button type="button" aria-expanded={open === i} onClick={() => setOpen(i)}>
