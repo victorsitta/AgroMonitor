@@ -36,7 +36,7 @@ const Prices = () => (
     <div className="lp-pricing">
       <div className="lp-pricing-say">
         <Title tag="Planos" lead="O kit uma vez," mark="o cuidado todo mês." stack />
-        <p className="lp-side-lead">O preço final sai no orçamento, conforme o tamanho do silo e a distância. Estes são os valores de partida para um silo pequeno.</p>
+        <p className="lp-side-lead">O preço final sai no orçamento, conforme o tamanho do silo e a distância. Estes são os valores de partida para um silo de até 500 toneladas.</p>
         <div className="lp-plans-cta">
           <a className="lp-btn" href="#contato">Pedir orçamento</a>
           <small>Resposta no mesmo dia útil, sem compromisso.</small>
@@ -46,7 +46,7 @@ const Prices = () => (
       <div className="lp-sheet" aria-label="Tabela de partida">
         <header>
           <b>Tabela de partida</b>
-          <small>Um silo pequeno, valores de referência</small>
+          <small>Um silo de até 500 t, valores de referência</small>
         </header>
         {LINES.map(({ tone, icon: Icon, title, when, price, unit, items, note }) => (
           <article key={title} className={tone}>
