@@ -129,8 +129,9 @@ const Story = () => {
 
   // a cena lê o foco do dia escolhido
   useEffect(() => {
-    scene.current.sim = { center: [scenario.center[0], scenario.center[1] + 0.15, scenario.center[2]], rise: scenario.rise(day), spread: scenario.spread(day), key: scene.current.sim.key + 1 };
-  }, [scenario, day]);
+    // o foco só aparece no 3D quando a temperatura passa do limite: antes disso, por fora, nada muda
+    scene.current.sim = { center: [scenario.center[0], scenario.center[1] + 0.15, scenario.center[2]], rise: warned ? scenario.rise(day) : 0, spread: scenario.spread(day), key: scene.current.sim.key + 1 };
+  }, [scenario, day, warned]);
 
   // ao chegar no passo do problema, os dias começam a passar sozinhos
   useEffect(() => {

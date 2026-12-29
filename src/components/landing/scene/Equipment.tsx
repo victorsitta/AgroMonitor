@@ -171,7 +171,6 @@ const Equipment = ({ state, onPick }: Props & { onPick: (part: PartId) => void }
     </Part>
     <Label state={state} position={[0.2, 5.6, 1.6]} show={(p) => at(p, 2)} onClick={() => onPick("cabo")}>Cabos de temperatura</Label>
     <Label state={state} position={[0.2, 3.35, 1.3]} show={(p) => at(p, 3)} tone="tech">Técnico instala os cabos</Label>
-    <Label state={state} position={[HOT.x + 0.1, HOT.y + 0.6, HOT.z + 0.4]} show={(p) => at(p, 1)} tone="hot">Ponto quente: 32,1°</Label>
     <Label state={state} position={[HOT.x + 0.1, HOT.y + 0.6, HOT.z + 0.4]} show={(p) => at(p, 4)} tone="hot">Alerta: silo D, 32,1°</Label>
     <Signals state={state} />
   </group>
