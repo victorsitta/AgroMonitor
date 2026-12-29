@@ -298,21 +298,12 @@ button.lp-tag:hover { background: #e5f5ed; }
   .lp-end-plans article, .lp-end-form { padding: 1.5rem 1.3rem; }
 }
 
-.lp .lp-footer { padding: 0.9rem 1.25rem; border: 0; background: #0b2a1d; color: #cfe3d9; text-align: left; font-size: 0.76rem; }
-.lp-footer > div { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.4rem; max-width: 1040px; margin: 0 auto; }
-.lp .lp-footer .lp-logo { color: #fff; font-size: 0.9rem; }
-.lp .lp-footer .lp-logo span { width: 28px; height: 28px; }
-.lp-footer p { margin: 0; opacity: 0.7; }
-.lp-footer nav { display: flex; flex-wrap: wrap; gap: 1rem; margin-left: auto; font-weight: 500; }
-.lp-footer nav a:hover { color: #fff; }
-.lp-footer small { opacity: 0.6; }
 
 .lp-anchor { position: absolute; top: 0; left: 0; }
 @media (max-width: 899px) {
   .lp-anchor { position: static; display: block; scroll-margin-top: 5rem; }
   .lp-end-plans article + article, .lp-end-form { border-left: 0; }
   .lp-end-form::before { left: 1.4rem; right: 1.4rem; top: 0; bottom: auto; width: auto; height: 1px; background: linear-gradient(90deg, transparent, rgba(13, 124, 79, 0.3), transparent); }
-  .lp-footer nav { margin-left: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .lp-end-answer { animation: none; } .lp-end-send svg, .lp-end-fields label span { transition: none; } }
 
@@ -398,10 +389,6 @@ button.lp-tag:hover { background: #e5f5ed; }
   .lp-end-grains span { height: 40px; font-size: 0.78rem; }
   .lp-end-form li { font-size: 0.66rem; }
 
-  .lp .lp-footer { padding: 1.2rem 1rem calc(1.2rem + env(safe-area-inset-bottom)); }
-  .lp-footer > div { flex-direction: column; align-items: flex-start; gap: 0.7rem; }
-  .lp-footer nav { display: flex; flex-wrap: wrap; gap: 0.5rem 1.1rem; width: 100%; }
-  .lp-footer nav a { white-space: nowrap; }
 
   /* detalhe da peça sobe de baixo */
   .lp.lp-dialog { top: auto; bottom: 0; left: 0; transform: none; width: 100%; max-height: 92vh; max-height: 92dvh; border-radius: 22px 22px 0 0; }
@@ -481,7 +468,6 @@ button.lp-tag:hover { background: #e5f5ed; }
 
 /* ===== as duas últimas seções só com o necessário ===== */
 .lp-end-form h3 { margin-bottom: 0.9rem; }
-.lp-footer small { margin-left: auto; }
 
 @media (max-width: 599px) {
 
@@ -500,8 +486,6 @@ button.lp-tag:hover { background: #e5f5ed; }
   .lp-end-grains span { height: 34px; font-size: 0.72rem; }
   .lp-end-form .lp-error { min-height: 0.8rem; margin: 0.15rem 0; }
   .lp-end-send { margin-top: 0; min-height: 44px; }
-  .lp .lp-footer { padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom)); }
-  .lp-footer > div { flex-direction: row; align-items: center; justify-content: space-between; }
 }
 
 /* história: o cartão começa sempre na mesma linha, em vez de flutuar no meio */
