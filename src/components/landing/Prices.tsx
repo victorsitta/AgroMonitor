@@ -25,7 +25,7 @@ const LINES = [
     when: "por mês",
     price: MONTH,
     unit: "por silo, ao mês",
-    items: ["Temperatura e histórico, dia e noite", "Aviso no WhatsApp quando passa do limite", "Suporte com gente de verdade", "Central e cabos com cobertura"],
+    items: ["Temperatura e histórico, dia e noite", "Aviso no WhatsApp quando passa do limite", "Suporte com gente de verdade", "Se um cabo ou a central parar, a troca é por nossa conta"],
     note: "Dá R$ 3,60 por dia. Chip de celular, quando precisar, à parte.",
   },
 ];

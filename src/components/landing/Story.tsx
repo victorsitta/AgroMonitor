@@ -486,6 +486,7 @@ const Story = () => {
                     <span>Ver silo</span>
                   </footer>
                 </div>
+                <p className="lp-foot">Aí é ligar a aeração ou revolver esse ponto, e ver no gráfico a temperatura voltar.</p>
                 <div className="lp-actions lp-story-cta">
                   <a className="lp-btn" href="#contato">
                     Quero isso no meu silo
