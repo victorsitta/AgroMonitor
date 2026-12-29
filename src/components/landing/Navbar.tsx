@@ -12,8 +12,20 @@ const LINKS = [
 ];
 
 /** link para uma seção: na própria página inicial é só a âncora; fora dela, volta para o site */
-const Section = ({ id, away, ...props }: AnchorHTMLAttributes<HTMLAnchorElement> & { id: string; away: boolean }) =>
-  away ? <Link to={`/#${id}`} {...props} /> : <a href={`#${id}`} {...props} />;
+const Section = ({ id, away, onClick, ...props }: AnchorHTMLAttributes<HTMLAnchorElement> & { id: string; away: boolean }) =>
+  away ? (
+    <Link to={`/#${id}`} onClick={onClick} {...props} />
+  ) : (
+    <a
+      href={`#${id}`}
+      onClick={(e) => {
+        onClick?.(e);
+        // clicar de novo no mesmo passo não muda o hash: avisa a história mesmo assim
+        if (window.location.hash === `#${id}`) window.setTimeout(() => window.dispatchEvent(new HashChangeEvent("hashchange")), 0);
+      }}
+      {...props}
+    />
+  );
 
 /** fica marcado no login e no registro, que são a mesma área */
 const Enter = ({ away }: { away: boolean }) => (

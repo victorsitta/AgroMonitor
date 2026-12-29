@@ -203,12 +203,15 @@ const Story = () => {
   useEffect(() => {
     const byHash = () => {
       const i = STEPS.findIndex(([id]) => `#${id}` === window.location.hash);
-      if (i > 0) go(i);
+      if (i < 0) return;
+      // o passo não é um elemento da página: a rolagem até a história é por nossa conta
+      root.current?.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+      go(i);
     };
     byHash();
     window.addEventListener("hashchange", byHash);
     return () => window.removeEventListener("hashchange", byHash);
-  }, [go]);
+  }, [go, calm]);
 
   useEffect(() => {
     const cards = Array.from(root.current!.querySelectorAll<HTMLElement>(".lp-cards .lp-step"));
