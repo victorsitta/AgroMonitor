@@ -115,14 +115,14 @@ const Quote = () => {
           </div>
 
           <div className="lp-receipt-total">
-            <span>Compromisso</span>
-            <b>Nenhum</b>
+            <span>Custo do pedido</span>
+            <b>R$ 0</b>
           </div>
           <p className="lp-error" aria-live="polite">{error}</p>
           <button className="lp-end-send" type="submit">
             Pedir orçamento
           </button>
-          <small className="lp-receipt-foot">O pedido abre no seu WhatsApp, já escrito. Respondemos no mesmo dia útil.</small>
+          <small className="lp-receipt-foot">Sem compromisso. O pedido abre no seu WhatsApp, já escrito, e respondemos no mesmo dia útil.</small>
           {message && (
             <div className="lp-end-pending" role="status">
               <p>O envio pelo site ainda não está ligado.</p>

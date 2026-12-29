@@ -500,3 +500,15 @@ button.lp-tag:hover { background: #e5f5ed; }
 .lp .lp-story-where { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .lp .lp-story-play { flex: none; margin-left: 0.3rem; white-space: nowrap; }
 @media (max-width: 1180px) and (min-width: 900px) { .lp .lp-story-where { display: none; } }
+
+/* o painel de cada passo é um cartão: cabeçalho, um bloco com a parte viva, o ganho e o pé */
+@media (min-width: 900px) {
+  .lp-cards .lp-panel :is(.lp-cables, .lp-sim-box, .lp-kit, .lp-steps-list, .lp-readings) { padding: 1rem 1.1rem; border: 1px solid var(--line); border-radius: 16px; background: #fbf7f1; }
+  .lp-cards .lp-panel .lp-kit { gap: 0.6rem; padding: 0.7rem; }
+  .lp-cards .lp-panel .lp-kit button { background: #fff; border-color: var(--line); }
+  .lp-cards .lp-panel .lp-steps-list { margin: 1.2rem 0; }
+  .lp-cards .lp-panel .lp-sim-box { margin-top: 0.9rem; }
+  .lp-cards .lp-panel .lp-sim-box .lp-sim-now { margin-top: 0; }
+  .lp-cards .lp-panel .lp-sim-box > * + * { margin-top: 0.8rem; padding-top: 0.8rem; border-top: 1px dashed rgba(96, 52, 20, 0.2); }
+  .lp-cards .lp-panel .lp-sim-box .lp-sim-alert { margin-top: 0.8rem; }
+}

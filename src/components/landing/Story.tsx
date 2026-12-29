@@ -137,7 +137,11 @@ const Story = () => {
     if (step === 1) {
       setDay(0);
       setSimPlaying(!calm);
-    } else setSimPlaying(false);
+    } else {
+      setSimPlaying(false);
+      // de volta ao começo, o silo entra tranquilo: nenhum foco antes de a simulação rodar
+      if (step === 0) setDay(0);
+    }
   }, [step, calm]);
 
   useEffect(() => {
@@ -155,6 +159,9 @@ const Story = () => {
     if (!simPlaying && day >= DAYS) setDay(0);
     setSimPlaying(!simPlaying);
   };
+
+  /** verdadeiro entre o clique num link de passo e a chegada da história na tela */
+  const jump = useRef(false);
 
   const go = useCallback((next: number, keepAuto = false) => {
     const target = Math.max(0, Math.min(LAST, next));
@@ -204,6 +211,8 @@ const Story = () => {
     const byHash = () => {
       const i = STEPS.findIndex(([id]) => `#${id}` === window.location.hash);
       if (i < 0) return;
+      // quem vem por um link pula direto para o passo; a chegada não recomeça a história
+      jump.current = true;
       // o passo não é um elemento da página: a rolagem até a história é por nossa conta
       root.current?.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
       go(i);
@@ -269,10 +278,19 @@ const Story = () => {
         setActive(e.isIntersecting);
         if (e.isIntersecting) setSeen(true);
         // na tela, a história anda sozinha (a não ser que a pessoa tenha pausado); fora dela, espera
+        if (e.isIntersecting && !jump.current) {
+          // quem chega rolando vê a história inteira, do primeiro passo ao último
+          line.current.at = line.current.from = line.current.to = 0;
+          line.current.rest = 0;
+          paused.current = false;
+          held.current = false;
+          setGoal(0);
+        }
         if (e.isIntersecting && !paused.current && !calm) {
           auto.current = true;
           setPlaying(true);
         }
+        if (e.isIntersecting) jump.current = false;
         if (!e.isIntersecting && auto.current) {
           auto.current = false;
           setPlaying(false);
@@ -351,6 +369,7 @@ const Story = () => {
                   })}
                 </div>
                 <p className="lp-sim-text" key={simId}>{scenario.text}</p>
+                <div className="lp-sim-box">
                 <div className={`lp-sim-now${now >= LIMIT ? " hot" : ""}`}>
                   <p>
                     <strong>{br(now)}°</strong>
@@ -384,6 +403,7 @@ const Story = () => {
                   <BellRing size={15} aria-hidden="true" />
                   {warned ? `Aviso no WhatsApp no dia ${alert}` : alert === undefined ? "Sem aviso em 30 dias" : "Sem aviso até aqui"}
                 </p>
+                </div>
                 <p className="lp-gain"><ShieldCheck size={16} aria-hidden="true" />
                   {warned
                     ? <>O aviso chegou <b>com o foco ainda pequeno</b>. Sem sensor, ele seguiria até o dia {DAYS} chegando a {br(series[DAYS])}°.</>

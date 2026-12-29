@@ -4,9 +4,10 @@ import { Leaf, Menu, X } from "lucide-react";
 import "./nav.css";
 
 /** na ordem em que as seções aparecem na página, para o destaque andar sempre para a frente ao rolar */
-const LINKS = [
+const LINKS: { label: string; id: string; at?: string }[] = [
   { label: "Início", id: "inicio" },
-  { label: "Equipamento", id: "kit" },
+  // o passo "kit" fica dentro da história: é ela que marca o link
+  { label: "Equipamento", id: "kit", at: "por-dentro" },
   { label: "Quem somos", id: "sobre" },
   { label: "Planos", id: "contratar" },
 ];
@@ -48,7 +49,7 @@ const Navbar = ({ away = false }: { away?: boolean }) => {
   useEffect(() => {
     if (away) return;
     const handler = () => {
-      const passed = LINKS.filter(({ id }) => (document.getElementById(id)?.getBoundingClientRect().top ?? Infinity) < window.innerHeight * 0.4);
+      const passed = LINKS.filter(({ id, at }) => (document.getElementById(at ?? id)?.getBoundingClientRect().top ?? Infinity) < window.innerHeight * 0.4);
       setCurrent(passed[passed.length - 1]?.id ?? "inicio");
     };
     handler();

@@ -19,6 +19,11 @@ const FAQ = [
   ["Internet fraca?", "A central pode usar Wi-Fi ou chip de celular. Conferimos o sinal no local antes de fechar o orçamento."],
   ["Evita estragar?", "Ele avisa que algo mudou. Quem age é você, com o seu responsável técnico."],
   ["E se parar de funcionar?", "A central avisa quando um cabo para de responder. Acompanhamos e resolvemos com você."],
+  ["Quanto tempo leva?", "Do orçamento aprovado ao kit na fazenda, poucas semanas; o prazo exato vai escrito no orçamento. Montar e ligar costuma levar um dia."],
+  ["Serve no meu silo?", "Silo metálico, de concreto ou graneleiro, fundo plano ou cônico: o cabo é feito na medida do seu. Mandamos a lista de medidas antes."],
+  ["E o cabo na colheita?", "Fica preso no teto e dentro da massa; você carrega e descarrega normalmente. Se um cabo romper, a central avisa e a troca sai com cobertura."],
+  ["Dá para começar com um silo?", "Dá. Muita gente começa pelo silo que mais preocupa e cresce depois; a central aceita mais cabos."],
+  ["Tem fidelidade?", "Não. O acompanhamento é mês a mês: para quando você quiser, e o kit continua seu."],
 ];
 
 const About = () => {
@@ -27,8 +32,8 @@ const About = () => {
     <Scene id="sobre" layout="bare" className="lp-dark">
       <div className="lp-about">
         <div className="lp-about-say">
-          <Title tag="Quem somos" lead="Uma coisa só:" mark="o grão guardado." stack />
-          <p className="lp-side-lead">Somos uma equipe pequena que cuida da temperatura do grão dos outros como se fosse o nosso. Do envio do equipamento ao suporte, você fala com a mesma gente.</p>
+          <Title tag="Quem somos" lead="Uma equipe pequena" mark="que cuida do seu grão." stack />
+          <p className="lp-side-lead">Cuidamos da temperatura do grão dos outros como se fosse o nosso. Do envio do equipamento ao suporte, você fala com a mesma gente.</p>
           <ul className="lp-about-facts">
             {FACTS.map(([Icon, title, text]) => (
               <li key={title}>
@@ -40,12 +45,18 @@ const About = () => {
               </li>
             ))}
           </ul>
-          <div className="lp-about-foot">
-            <a className="lp-btn light" href={`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(HELLO)}`} target="_blank" rel="noreferrer">
-              <MessageCircle size={18} aria-hidden="true" /> {WHATSAPP_LABEL}
-            </a>
-            <p className="lp-side-note">AgroMonitor, CNPJ {CNPJ}{CNPJ_EXAMPLE && " (exemplo)"}</p>
-          </div>
+          <p className="lp-about-now">
+            <b>Primeiras instalações em 2026.</b> Poucas vagas na primeira turma, com acompanhamento de perto. Quer ser uma delas?
+          </p>
+          <a className="lp-about-wa" href={`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(HELLO)}`} target="_blank" rel="noreferrer">
+            <i><MessageCircle size={20} aria-hidden="true" /></i>
+            <span>
+              <b>{WHATSAPP_LABEL}</b>
+              <small>Chame no WhatsApp, em horário comercial</small>
+            </span>
+            <ChevronDown size={18} className="lp-about-wa-go" aria-hidden="true" />
+          </a>
+          <p className="lp-side-note lp-about-cnpj">AgroMonitor, CNPJ {CNPJ}{CNPJ_EXAMPLE && " (exemplo)"}</p>
         </div>
 
         <div className="lp-faq-list">

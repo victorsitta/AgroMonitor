@@ -51,8 +51,8 @@
 /* telas de conteúdo: altura do próprio conteúdo, uma perto da outra */
 .lp-scene:not(.lp-story) .lp-scene-in { padding-block: clamp(2.6rem, 6vh, 4.2rem); }
 .lp-scene:not(.lp-story) .lp-frame { min-height: clamp(380px, 62vh, 600px); }
-/* um fio entre uma tela e a outra, com um ponto verde no meio */
-.lp-scene:not(.lp-story):not(.lp-dark):not(.last)::before { content: ""; position: absolute; left: 50%; bottom: -5px; z-index: 1; width: 10px; height: 10px; border-radius: 50%; background: var(--green); transform: translateX(-50%); box-shadow: 0 0 0 4px var(--bg); }
+/* um fio entre uma tela e a outra, com um traço verde no meio */
+.lp-scene:not(.lp-story):not(.lp-dark):not(.last)::before { content: ""; position: absolute; left: 50%; bottom: -2px; z-index: 1; width: 48px; height: 4px; border-radius: 4px; background: var(--green); transform: translateX(-50%); box-shadow: 0 0 0 5px var(--bg); }
 /* um fio entre uma tela e a outra, na largura do conteúdo */
 .lp-scene + .lp-scene::before { content: ""; position: absolute; top: 0; left: var(--edge); right: var(--edge); height: 1px; background: linear-gradient(90deg, transparent, rgba(96, 52, 20, 0.22) 15%, rgba(96, 52, 20, 0.22) 85%, transparent); }
 .lp-scene-in { flex: 1; display: grid; grid-template-columns: 36fr 60fr; column-gap: 4%; padding: var(--top) var(--edge) var(--bottom); }
@@ -82,7 +82,9 @@
 /* os cinco cartões ocupam a mesma célula: o bloco tem a altura do maior, e os comandos ficam logo abaixo */
 .lp-story .lp-cards { position: relative; z-index: 1; display: grid; pointer-events: none; }
 .lp .lp-cards .lp-step, .lp .lp-cards .lp-step + .lp-step { position: static; grid-area: 1 / 1; display: flex; align-items: flex-start; justify-content: flex-start; max-width: none; min-height: 0; padding: 0; }
-.lp .lp-cards .lp-panel { width: 100%; max-width: none; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; backdrop-filter: none; }
+/* o painel do passo é um cartão: contorno, cabeçalho com divisória e a parte viva num bloco próprio */
+.lp .lp-cards .lp-panel { width: 100%; max-width: none; padding: 1.4rem 1.6rem 1.3rem; border: 1px solid rgba(96, 52, 20, 0.16); border-radius: 26px; background: rgba(255, 255, 255, 0.74); box-shadow: 0 34px 56px -44px rgba(96, 52, 20, 0.75); backdrop-filter: blur(8px); }
+.lp .lp-cards .lp-panel h2 { padding-bottom: 0.9rem; border-bottom: 1px solid var(--line); }
 .lp .lp-cards .lp-panel > .lp-kicker { margin-bottom: 0.9rem; font-size: 0.78rem; font-weight: 600; color: var(--soft); }
 .lp .lp-cards .lp-panel > .lp-kicker span { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--green); color: #fff; font-family: "Space Grotesk", sans-serif; font-size: 0.72rem; font-weight: 700; }
 .lp .lp-cards .lp-panel > .lp-kicker::after { content: ""; flex: 1; height: 1px; margin-left: 0.4rem; background: var(--line); }
@@ -274,8 +276,16 @@
 .lp-about-facts i { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 11px; background: rgba(143, 227, 184, 0.14); color: #8fe3b8; }
 .lp-about-facts b { display: block; margin-bottom: 0.2rem; font-family: "Space Grotesk", sans-serif; font-size: 1.05rem; font-weight: 700; letter-spacing: -0.02em; }
 .lp-about-facts p { margin: 0; font-size: 0.88rem; line-height: 1.5; color: rgba(255, 255, 255, 0.72); }
-.lp-about-foot { display: flex; align-items: center; gap: 1.2rem; flex-wrap: wrap; }
-.lp-about-foot .lp-side-note { margin: 0; }
+.lp-about-now { margin: 0 0 1.4rem; padding: 0.9rem 1.1rem; border-left: 3px solid #8fe3b8; border-radius: 0 14px 14px 0; background: rgba(143, 227, 184, 0.1); font-size: 0.92rem; line-height: 1.5; color: rgba(255, 255, 255, 0.85); }
+.lp-about-now b { color: #fff; }
+.lp-about-wa { display: flex; align-items: center; gap: 0.9rem; width: 100%; padding: 0.8rem 1rem; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.07); color: #fff; transition: background 0.2s, border-color 0.2s; }
+.lp-about-wa:hover { background: rgba(255, 255, 255, 0.12); border-color: rgba(143, 227, 184, 0.55); }
+.lp-about-wa i { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: #8fe3b8; color: #0a3324; }
+.lp-about-wa b { display: block; font-family: "Space Grotesk", sans-serif; font-size: 1.05rem; font-weight: 700; letter-spacing: -0.01em; }
+.lp-about-wa small { display: block; font-size: 0.78rem; color: rgba(255, 255, 255, 0.65); }
+.lp-about-wa-go { margin-left: auto; color: #8fe3b8; transform: rotate(-90deg); transition: transform 0.25s; }
+.lp-about-wa:hover .lp-about-wa-go { transform: rotate(-90deg) translateY(3px); }
+.lp-about-cnpj { margin: 0.8rem 0 0; font-size: 0.74rem; }
 .lp .lp-btn.light { background: #fff; border-color: #fff; color: var(--green); }
 .lp .lp-btn.light:hover { background: #e5f5ed; border-color: #e5f5ed; }
 /* as dúvidas, uma embaixo da outra; a aberta mostra a resposta */
@@ -283,7 +293,7 @@
 .lp-faq-title { margin: 0 0 0.4rem; font-size: 0.86rem; font-weight: 600; color: #8fe3b8; }
 .lp-faq-list > div { border-bottom: 1px solid rgba(255, 255, 255, 0.12); }
 .lp-faq-list > div:last-child { border-bottom: 0; }
-.lp-faq-list button { display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: 100%; padding: 0.95rem 0; font-family: "Space Grotesk", sans-serif; font-size: 1.02rem; font-weight: 600; color: #fff; text-align: left; }
+.lp-faq-list button { display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: 100%; padding: 0.8rem 0; font-family: "Space Grotesk", sans-serif; font-size: 1.02rem; font-weight: 600; color: #fff; text-align: left; }
 .lp-faq-list button svg { flex: none; color: #8fe3b8; transition: transform 0.3s; }
 .lp-faq-list .open button svg { transform: rotate(180deg); }
 .lp-faq-list > div > p { display: grid; grid-template-rows: 0fr; margin: 0; font-size: 0.9rem; line-height: 1.55; color: rgba(255, 255, 255, 0.75); overflow: hidden; transition: grid-template-rows 0.35s ease, padding 0.35s ease; }
@@ -375,7 +385,9 @@
 .lp .lp-footer .lp-logo { color: #fff; font-size: 1rem; }
 .lp .lp-footer .lp-logo span { width: 30px; height: 30px; }
 .lp-footer-brand p { max-width: 22rem; margin: 0.7rem 0 0; font-size: 0.86rem; line-height: 1.5; color: rgba(255, 255, 255, 0.65); }
-.lp-footer nav { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 0.55rem 2rem; padding-top: 0.4rem; font-weight: 500; }
+.lp-footer-brand { padding-right: 2rem; border-right: 1px solid rgba(255, 255, 255, 0.12); }
+.lp-footer nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.3rem; padding: 0.8rem 1.1rem; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 16px; background: rgba(255, 255, 255, 0.04); font-weight: 500; }
+.lp-footer nav a:last-child { margin-left: auto; padding-left: 1.2rem; border-left: 1px solid rgba(255, 255, 255, 0.18); color: #8fe3b8; }
 .lp-footer nav a { position: relative; color: rgba(255, 255, 255, 0.82); transition: color 0.2s; }
 .lp-footer nav a:hover { color: #8fe3b8; }
 .lp-footer-wa { display: inline-flex; align-items: center; gap: 0.7rem; padding: 0.7rem 1rem; border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.06); color: #fff; transition: background 0.2s, border-color 0.2s; }
@@ -471,7 +483,8 @@
   .lp-ask { display: flex; flex-direction: column; }
   .lp .lp-footer { padding: 1.8rem 1rem calc(1.2rem + env(safe-area-inset-bottom)); }
   .lp-footer-in { grid-template-columns: 1fr; gap: 1.2rem; }
-  .lp-footer nav { grid-template-columns: repeat(2, auto); gap: 0.5rem 1.6rem; }
+  .lp-footer-brand { padding-right: 0; border-right: 0; }
+  .lp-footer nav { gap: 0.5rem 1rem; }
   .lp-footer-line { flex-direction: column; gap: 0.3rem; margin-top: 1.2rem; }
   .lp-receipt { padding: 1.1rem 1.1rem 1.5rem; }
   .lp-receipt-rows > label, .lp-receipt-row { grid-template-columns: 6rem 1fr; }
@@ -503,4 +516,8 @@
 @media (prefers-reduced-motion: reduce) {
   .lp-scene .lp-frame, .lp-frame > img, .lp-side > * { opacity: 1; transform: none; clip-path: none; transition: none; }
   .lp-faq > p { animation: none; }
+}
+/* com o contorno, o painel ficou mais alto: em telas de altura comum ele encolhe um pouco para a barra dos passos caber */
+@media (min-width: 900px) and (min-height: 761px) and (max-height: 900px) {
+  .lp .lp-story .lp-cards .lp-panel { zoom: 0.9; }
 }
