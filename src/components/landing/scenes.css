@@ -551,3 +551,6 @@
 .lp-faq-list button { padding: 0.58rem 0; font-size: 0.95rem; }
 .lp-faq-list > div > p { font-size: 0.86rem; }
 .lp-faq-list .open > p { padding-bottom: 0.7rem; }
+
+/* um pouco de ar entre o quadro 3D e a barra dos passos */
+.lp .lp-story .lp-scene-in { padding-bottom: calc(var(--bottom) + 0.9rem); }

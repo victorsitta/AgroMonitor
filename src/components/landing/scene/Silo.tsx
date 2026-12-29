@@ -156,13 +156,18 @@ const Cables = ({ state }: { state: MutableRefObject<SceneState> }) => {
     group.current!.position.set(0, explode * 2.5, explode * 1.5);
     const ok = new THREE.Color("#35f0a0");
     const bad = new THREE.Color("#ff4a2b");
+    const bright = new THREE.Color("#e9fff4");
     const v = new THREE.Vector3();
     sensors.current.forEach((m, i) => {
       if (!m) return;
-      const p = points[Math.floor(i / LEVELS.length)];
-      const w = Math.min(1, heatField(state.current, v.set(p.x, LEVELS[i % LEVELS.length], p.z)) * 1.6);
-      (m.material as THREE.MeshBasicMaterial).color.copy(ok).lerp(bad, w);
-      m.scale.setScalar(1 + w * (0.45 + Math.sin(clock.elapsedTime * 6) * 0.25) + explode * 0.25);
+      const c = Math.floor(i / LEVELS.length);
+      const l = i % LEVELS.length;
+      const p = points[c];
+      const w = Math.min(1, heatField(state.current, v.set(p.x, LEVELS[l], p.z)) * 1.6);
+      // uma leitura desce por cada cabo de tempos em tempos: um brilho que corre de sensor em sensor
+      const read = Math.pow(Math.max(0, Math.sin(clock.elapsedTime * 1.3 - l * 0.55 - c * 1.1)), 6) * (1 - w);
+      (m.material as THREE.MeshBasicMaterial).color.copy(ok).lerp(bad, w).lerp(bright, read * 0.8);
+      m.scale.setScalar(1 + w * (0.45 + Math.sin(clock.elapsedTime * 6) * 0.25) + read * 0.35 + explode * 0.25);
     });
   });
 
@@ -294,12 +299,18 @@ const Silo = ({ state }: { state: MutableRefObject<SceneState> }) => {
             <meshStandardMaterial {...darkSteel} />
           </mesh>
         ))}
-      {/* bordas do corte */}
+      {/* bordas do corte: a chapa com espessura e um fio claro na quina, como corte de desenho técnico */}
       {[GAP / 2, -GAP / 2].map((t) => (
-        <mesh key={t} position={polar(t, RADIUS, BASE + WALL / 2)} rotation-y={t}>
-          <boxGeometry args={[0.06, WALL, 0.06]} />
-          <meshStandardMaterial {...darkSteel} />
-        </mesh>
+        <group key={t} position={polar(t, RADIUS, BASE + WALL / 2)} rotation-y={t}>
+          <mesh>
+            <boxGeometry args={[0.09, WALL, 0.11]} />
+            <meshStandardMaterial {...darkSteel} color="#3f4a4e" />
+          </mesh>
+          <mesh position-z={0.045}>
+            <boxGeometry args={[0.1, WALL, 0.022]} />
+            <meshStandardMaterial color="#eef3f4" metalness={0.6} roughness={0.3} />
+          </mesh>
+        </group>
       ))}
       {/* escada */}
       <group rotation-y={1.9}>

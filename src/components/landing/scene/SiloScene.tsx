@@ -10,11 +10,16 @@ import { smooth, type PartId, type SceneState } from "./shared";
 
 /** posição e alvo da câmera em cada passo da história */
 const SHOTS: { pos: [number, number, number]; look: [number, number, number] }[] = [
+  // abertura: o silo inteiro, de frente
   { pos: [0, 5.0, 15.4], look: [0, 3.1, 0] },
-  { pos: [1.2, 3.2, 9.4], look: [0.3, 2.15, 0.4] },
-  { pos: [0, 5.9, 18.4], look: [0, 3.95, 0] },
-  { pos: [0.4, 5.6, 16.2], look: [0.2, 2.6, 0] },
-  { pos: [-2.4, 5.6, 15], look: [0, 3.0, 0] },
+  // o problema: perto e baixo, olhando o grão pelo corte
+  { pos: [2.4, 2.7, 8.6], look: [0.4, 2.0, 0.3] },
+  // o kit: longe e alto, para as peças desmontadas caberem
+  { pos: [-1.6, 6.6, 19], look: [0, 3.9, 0] },
+  // a instalação: pela direita, com a central e o técnico à vista
+  { pos: [3.6, 5.0, 14.6], look: [0.7, 2.5, 0] },
+  // o aviso: mais perto da central, do servidor e do celular
+  { pos: [4.6, 4.3, 12.2], look: [1.8, 2.9, 0.5] },
 ];
 
 interface Props { state: MutableRefObject<SceneState>; calm: boolean; onPick: (part: PartId) => void }
@@ -53,6 +58,11 @@ const Rig = ({ state, calm, onPick }: Props) => {
     const pos = new THREE.Vector3(...a.pos).lerp(new THREE.Vector3(...b.pos), f).sub(target).multiplyScalar(far).add(target);
     pos.x += mouse.current.x * 1.1 + (1 - intro) * 5;
     pos.y += -mouse.current.y * 0.6;
+    // a câmera nunca para de vez: um passeio lento, como numa filmagem
+    if (!calm) {
+      pos.x += Math.sin(clock.elapsedTime * 0.21) * 0.4;
+      pos.y += Math.sin(clock.elapsedTime * 0.16 + 1) * 0.18;
+    }
     const k = 1 - Math.exp(-dt * 4);
     camera.position.lerp(pos, k);
     look.current.lerp(target, k);

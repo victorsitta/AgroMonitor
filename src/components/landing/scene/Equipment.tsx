@@ -1,7 +1,7 @@
 import { useMemo, useRef, type MutableRefObject, type ReactNode } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
-import { Cloud } from "lucide-react";
+import { BellRing, Cloud } from "lucide-react";
 import * as THREE from "three";
 import Label from "./Label";
 import { Co2, Gateway, Weather } from "./Models";
@@ -37,7 +37,56 @@ const Post = ({ x, z, height }: { x: number; z: number; height: number }) => (
   </group>
 );
 
+/** conchas que giram no topo do sensor do ar: o vento visível */
+const Anemometer = () => {
+  const cups = useRef<THREE.Group>(null);
+  useFrame((_, dt) => {
+    cups.current!.rotation.y += dt * 3.2;
+  });
+  return (
+    <group position={[0, 0.69, 0]}>
+      <mesh position-y={0.08}>
+        <cylinderGeometry args={[0.012, 0.012, 0.16, 8]} />
+        <meshStandardMaterial color="#8b9a9f" metalness={0.9} roughness={0.3} />
+      </mesh>
+      <group ref={cups} position-y={0.16}>
+        {[0, 1, 2].map((i) => {
+          const a = (i * Math.PI * 2) / 3;
+          return (
+            <group key={i} rotation-y={a}>
+              <mesh position={[0.07, 0, 0]} rotation-z={Math.PI / 2}>
+                <cylinderGeometry args={[0.006, 0.006, 0.14, 6]} />
+                <meshStandardMaterial color="#8b9a9f" metalness={0.9} roughness={0.3} />
+              </mesh>
+              <mesh position={[0.14, 0, 0]} rotation-y={Math.PI / 2}>
+                <sphereGeometry args={[0.03, 10, 8, 0, Math.PI]} />
+                <meshStandardMaterial color="#eceeec" roughness={0.5} side={THREE.DoubleSide} />
+              </mesh>
+            </group>
+          );
+        })}
+      </group>
+    </group>
+  );
+};
+
+/** led da central piscando devagar: ela está ligada e lendo */
+const Blink = ({ position }: { position: V }) => {
+  const mat = useRef<THREE.MeshBasicMaterial>(null);
+  useFrame(({ clock }) => {
+    mat.current!.opacity = 0.35 + 0.65 * Math.max(0, Math.sin(clock.elapsedTime * 2.2));
+  });
+  return (
+    <mesh position={position}>
+      <sphereGeometry args={[0.034, 12, 10]} />
+      <meshBasicMaterial ref={mat} color="#35f0a0" transparent toneMapped={false} />
+    </mesh>
+  );
+};
+
 const ANTENNA = new THREE.Vector3(3.17, 2.35, 0.8);
+/** onde o celular da pessoa aparece, recebendo o aviso */
+const PHONE = new THREE.Vector3(4.35, 3.45, 2.2);
 const CLOUD = new THREE.Vector3(2.8, 5.3, 0.8);
 /** quantos brilhos correm em cada trecho e o tamanho de cada ponto da cauda */
 const PULSES = 2;
@@ -49,10 +98,13 @@ const Signals = ({ state }: Props) => {
   const dots = useRef<(THREE.Group | null)[]>([]);
   const rings = useRef<(THREE.Mesh | null)[]>([]);
   const cloud = useRef<HTMLDivElement>(null);
+  const phone = useRef<HTMLDivElement>(null);
+  const phoneIn = useRef(false);
   const curves = useMemo(
     () => [
       new THREE.QuadraticBezierCurve3(new THREE.Vector3(0, EAVE + 1.2, 0), new THREE.Vector3(2.2, EAVE + 1.6, 0.8), ANTENNA),
       new THREE.QuadraticBezierCurve3(ANTENNA, new THREE.Vector3(3.9, 3.9, 0.8), CLOUD),
+      new THREE.QuadraticBezierCurve3(CLOUD, new THREE.Vector3(4.3, 5.0, 1.6), PHONE),
     ],
     [],
   );
@@ -62,6 +114,7 @@ const Signals = ({ state }: Props) => {
       curves.map((c) => ({
         core: new THREE.TubeGeometry(c, 64, 0.017, 8),
         halo: new THREE.TubeGeometry(c, 64, 0.042, 8),
+        mesh: [] as THREE.Mesh[],
       })),
     [curves],
   );
@@ -80,17 +133,30 @@ const Signals = ({ state }: Props) => {
       cloud.current.style.opacity = String(o);
       cloud.current.style.visibility = o < 0.05 ? "hidden" : "visible";
     }
+    // o trecho até o celular só existe no passo do aviso; a mensagem "chega" quando o passo assenta
+    const warn = at(state.current.progress, 4);
+    if (phone.current) {
+      phone.current.style.opacity = String(warn);
+      phone.current.style.visibility = warn < 0.05 ? "hidden" : "visible";
+      const on = warn > 0.9;
+      if (on !== phoneIn.current) {
+        phoneIn.current = on;
+        phone.current.classList.toggle("in", on);
+      }
+    }
     if (o <= 0.02) return;
     materials.core.opacity = o;
     materials.halo.opacity = o * 0.9;
+    wires[2].mesh.forEach((m) => (m.visible = warn > 0.05));
     dots.current.forEach((dot, i) => {
       if (!dot) return;
       const pulse = Math.floor(i / TAIL.length);
       const k = i % TAIL.length;
+      const curve = Math.floor(pulse / PULSES);
       const t = (clock.elapsedTime * 0.38 + (pulse % PULSES) / PULSES) % 1;
       const at = t - k * 0.035;
-      dot.visible = at > 0;
-      if (at > 0) curves[Math.floor(pulse / PULSES)].getPoint(at, dot.position);
+      dot.visible = at > 0 && (curve < 2 || warn > 0.5);
+      if (at > 0) curves[curve].getPoint(at, dot.position);
       dot.scale.setScalar(o * TAIL[k]);
     });
     // ondas que saem da antena e do ponto de chegada
@@ -107,8 +173,8 @@ const Signals = ({ state }: Props) => {
     <group ref={group}>
       {wires.map((w, i) => (
         <group key={i}>
-          <mesh geometry={w.halo} material={materials.halo} />
-          <mesh geometry={w.core} material={materials.core} />
+          <mesh geometry={w.halo} material={materials.halo} ref={(m) => m && (w.mesh[0] = m)} />
+          <mesh geometry={w.core} material={materials.core} ref={(m) => m && (w.mesh[1] = m)} />
         </group>
       ))}
       {Array.from({ length: curves.length * PULSES * TAIL.length }, (_, i) => (
@@ -129,6 +195,17 @@ const Signals = ({ state }: Props) => {
           <meshBasicMaterial color="#0b7a52" transparent depthWrite={false} side={THREE.DoubleSide} toneMapped={false} />
         </mesh>
       ))}
+      <Html position={PHONE} center zIndexRange={[6, 0]} style={{ pointerEvents: "none" }}>
+        <div ref={phone} className="lp-phone" style={{ opacity: 0, visibility: "hidden" }} aria-hidden="true">
+          <header>
+            <i><BellRing size={11} /></i>
+            <b>AgroMonitor</b>
+            <small>agora</small>
+          </header>
+          <p>Silo D passou do limite: <b>32,1°</b></p>
+          <span>Seu celular</span>
+        </div>
+      </Html>
       <Html position={CLOUD} center zIndexRange={[5, 0]} style={{ pointerEvents: "none" }}>
         <div ref={cloud} className="lp-cloud" style={{ opacity: 0, visibility: "hidden" }}>
           <i>
@@ -157,11 +234,13 @@ const Equipment = ({ state, onPick }: Props & { onPick: (part: PartId) => void }
     <Post x={CO2_HOME[0]} z={CO2_HOME[2] - 0.15} height={0.95} />
     <Part state={state} home={GATEWAY_HOME} away={GATEWAY_AWAY}>
       <Gateway />
+      <Blink position={[0, -0.14, 0.152]} />
       <Label state={state} position={[0, -0.78, 0]} show={(p) => at(p, 2)} onClick={() => onPick("central")}>Central</Label>
       <Label state={state} position={[0, -0.78, 0]} show={(p) => at(p, 3)} tone="you">Você instala</Label>
     </Part>
     <Part state={state} home={WEATHER_HOME} away={WEATHER_AWAY}>
       <Weather />
+      <Anemometer />
       <Label state={state} position={[0, -0.4, 0]} show={(p) => at(p, 2)} onClick={() => onPick("ar")}>Ar de fora</Label>
       <Label state={state} position={[0, -0.4, 0]} show={(p) => at(p, 3)} tone="you">Você instala</Label>
     </Part>

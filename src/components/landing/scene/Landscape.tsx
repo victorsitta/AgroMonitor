@@ -223,6 +223,24 @@ const Trees = () => {
   const trunk = useRef<THREE.InstancedMesh>(null);
   const geometry = useMemo(() => cards(0.62, 0.62, 0, [0], [0, 0, 1]), []);
   const map = useMemo(leaves, []);
+  // o vento entra no shader das folhas: cada cartão balança conforme onde a árvore está e a altura da folha
+  const wind = useMemo(() => ({ value: 0 }), []);
+  const breeze = useMemo(
+    () => (shader: { uniforms: Record<string, { value: number }>; vertexShader: string }) => {
+      shader.uniforms.uWind = wind;
+      shader.vertexShader = `uniform float uWind;\n${shader.vertexShader}`.replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+        vec4 wp = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+        float sway = sin(uWind * 0.9 + wp.x * 0.35 + wp.z * 0.2) * 0.07 + sin(uWind * 1.9 + wp.x * 0.8 + wp.y) * 0.025;
+        transformed.x += sway * clamp(wp.y * 0.3, 0.0, 1.6);`,
+      );
+    },
+    [wind],
+  );
+  useFrame(({ clock }) => {
+    wind.value = clock.elapsedTime;
+  });
   const trees = useMemo(() => {
     const rnd = random(5);
     return Array.from({ length: 64 }, (_, i) => {
@@ -277,7 +295,7 @@ const Trees = () => {
         <meshStandardMaterial color="#5d4a36" roughness={1} />
       </instancedMesh>
       <instancedMesh ref={crown} args={[geometry, undefined, trees.length * LEAVES_PER_TREE]}>
-        <meshLambertMaterial map={map} alphaTest={0.35} />
+        <meshLambertMaterial map={map} alphaTest={0.35} onBeforeCompile={breeze} />
       </instancedMesh>
     </group>
   );

@@ -136,8 +136,11 @@ const Story = () => {
   // ao chegar no passo do problema, os dias começam a passar sozinhos
   useEffect(() => {
     if (step === 1) {
+      // um instante no dia 0, com a régua vazia, antes de os dias correrem: fica claro que é uma simulação
       setDay(0);
-      setSimPlaying(!calm);
+      setSimPlaying(false);
+      const start = window.setTimeout(() => setSimPlaying(!calm), 1200);
+      return () => window.clearTimeout(start);
     } else {
       setSimPlaying(false);
       // de volta ao começo, o silo entra tranquilo: nenhum foco antes de a simulação rodar
@@ -338,7 +341,7 @@ const Story = () => {
                 </div>
                 <p className="lp-gain"><ShieldCheck size={16} aria-hidden="true" />Você sabe o que acontece lá dentro <b>sem abrir a tampa</b> e sem mandar ninguém subir.</p>
                 <p className="lp-foot">
-                  Avance e veja um foco de calor nascer.
+                  A seguir: um foco de calor nascendo.
                   <small>Modelo ilustrativo</small>
                 </p>
               </div>
@@ -422,7 +425,7 @@ const Story = () => {
             <div className={stepClass(2)}>
               <div className="lp-panel">
                 <Kicker n={3}>O equipamento que enviamos</Kicker>
-                <h2>O que chega <em>na sua fazenda</em></h2>
+                <h2>O kit que <em>você recebe</em></h2>
                 <div className="lp-kit">
                   {KIT.map(({ id, icon: Icon, name, short }, i) => (
                     <button key={id} type="button" style={delay(i)} onClick={() => setPart(id)} aria-label={`${name}: ver em 3D`}>
