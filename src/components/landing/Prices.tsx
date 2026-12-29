@@ -3,7 +3,7 @@ import Scene from "./Scene";
 import Title from "./Title";
 
 /** valores estimados: a conta está em plano/06 */
-const KIT = 11900;
+const KIT = 9300;
 const MONTH = 109;
 const real = (v: number) => `R$ ${v.toLocaleString("pt-BR")}`;
 

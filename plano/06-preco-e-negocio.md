@@ -42,11 +42,10 @@ Não há orçamento de fornecedor. Os números abaixo são suposições para um 
 |---|---|
 | Cabos com sensores | R$ 4.500 |
 | Central, sensor do ar e proteção elétrica | R$ 1.500 |
-| Técnico e deslocamento | R$ 1.800 |
 | Frete | R$ 500 |
-| **Custo** | **R$ 8.300** |
+| **Custo** | **R$ 6.500** |
 
-Preço com 10% de imposto e 20% de margem: 8.300 / 0,70 = **R$ 11.900**.
+Preço com 10% de imposto e 20% de margem: 6.500 / 0,70 = R$ 9.286, arredondado para **R$ 9.300**. O técnico dos cabos saiu da conta em 2026-12-29: o cliente contrata e paga à parte.
 
 | Mensalidade, por silo | Custo suposto |
 |---|---|
