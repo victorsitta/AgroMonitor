@@ -381,16 +381,16 @@
 /* rodapé: marca, atalhos e o WhatsApp, numa faixa verde escura */
 .lp .lp-footer { position: relative; padding: 2.2rem var(--edge) 1.2rem; border: 0; background: linear-gradient(180deg, #0d3b29, #092b1e); color: #cfe3d9; text-align: left; font-size: 0.86rem; }
 .lp .lp-footer::before { content: ""; position: absolute; left: var(--edge); right: var(--edge); top: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(143, 227, 184, 0.5), transparent); }
-.lp-footer-in { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.4fr) auto; align-items: start; gap: 2rem 3rem; max-width: var(--wide); margin: 0 auto; }
+.lp-footer-in { display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr)); align-items: start; gap: 2rem 2.5rem; max-width: var(--wide); margin: 0 auto; }
 .lp .lp-footer .lp-logo { color: #fff; font-size: 1rem; }
 .lp .lp-footer .lp-logo span { width: 30px; height: 30px; }
-.lp-footer-brand p { max-width: 22rem; margin: 0.7rem 0 0; font-size: 0.86rem; line-height: 1.5; color: rgba(255, 255, 255, 0.65); }
-.lp-footer-brand { padding-right: 2rem; border-right: 1px solid rgba(255, 255, 255, 0.12); }
-.lp-footer nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.3rem; padding: 0.8rem 1.1rem; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 16px; background: rgba(255, 255, 255, 0.04); font-weight: 500; }
-.lp-footer nav a:last-child { margin-left: auto; padding-left: 1.2rem; border-left: 1px solid rgba(255, 255, 255, 0.18); color: #8fe3b8; }
-.lp-footer nav a { position: relative; color: rgba(255, 255, 255, 0.82); transition: color 0.2s; }
+.lp-footer-brand { padding-right: 2.5rem; border-right: 1px solid rgba(255, 255, 255, 0.12); }
+.lp-footer-brand p { max-width: 20rem; margin: 0.7rem 0 1.1rem; font-size: 0.86rem; line-height: 1.5; color: rgba(255, 255, 255, 0.65); }
+.lp-footer nav { display: flex; flex-direction: column; gap: 0.55rem; padding-top: 0.2rem; }
+.lp-footer nav p { margin: 0 0 0.5rem; padding-bottom: 0.55rem; border-bottom: 1px solid rgba(255, 255, 255, 0.14); font-family: "Space Grotesk", sans-serif; font-size: 0.9rem; font-weight: 700; color: #fff; }
+.lp-footer nav a { width: fit-content; font-size: 0.86rem; font-weight: 500; color: rgba(255, 255, 255, 0.78); transition: color 0.2s; }
 .lp-footer nav a:hover { color: #8fe3b8; }
-.lp-footer-wa { display: inline-flex; align-items: center; gap: 0.7rem; padding: 0.7rem 1rem; border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.06); color: #fff; transition: background 0.2s, border-color 0.2s; }
+.lp-footer-wa { display: inline-flex; align-items: center; gap: 0.7rem; padding: 0.6rem 0.9rem; border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.06); color: #fff; transition: background 0.2s, border-color 0.2s; }
 .lp-footer-wa:hover { background: rgba(255, 255, 255, 0.12); border-color: rgba(143, 227, 184, 0.5); }
 .lp-footer-wa svg { color: #8fe3b8; }
 .lp-footer-wa b { display: block; font-family: "Space Grotesk", sans-serif; font-weight: 700; }
@@ -482,9 +482,9 @@
   .lp-faq-list { padding: 1rem 1.1rem 0.4rem; }
   .lp-ask { display: flex; flex-direction: column; }
   .lp .lp-footer { padding: 1.8rem 1rem calc(1.2rem + env(safe-area-inset-bottom)); }
-  .lp-footer-in { grid-template-columns: 1fr; gap: 1.2rem; }
-  .lp-footer-brand { padding-right: 0; border-right: 0; }
-  .lp-footer nav { gap: 0.5rem 1rem; }
+  .lp-footer-in { grid-template-columns: 1fr 1fr; gap: 1.4rem 1.2rem; }
+  .lp-footer-brand { grid-column: 1 / -1; padding-right: 0; border-right: 0; }
+  .lp-footer nav { gap: 0.45rem; }
   .lp-footer-line { flex-direction: column; gap: 0.3rem; margin-top: 1.2rem; }
   .lp-receipt { padding: 1.1rem 1.1rem 1.5rem; }
   .lp-receipt-rows > label, .lp-receipt-row { grid-template-columns: 6rem 1fr; }
@@ -520,4 +520,29 @@
 /* com o contorno, o painel ficou mais alto: em telas de altura comum ele encolhe um pouco para a barra dos passos caber */
 @media (min-width: 900px) and (min-height: 761px) and (max-height: 900px) {
   .lp .lp-story .lp-cards .lp-panel { zoom: 0.9; }
+}
+
+/* páginas legais: índice fixo à esquerda, texto corrido à direita */
+.lp-legal-page { min-height: 100vh; display: flex; flex-direction: column; background: linear-gradient(#fcf5ec, #f7dfc9); }
+.lp-legal { flex: 1; display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 3rem; max-width: 1040px; width: 100%; margin: 0 auto; padding: 7rem var(--edge) 4rem; }
+.lp-legal aside { position: sticky; top: 6rem; align-self: start; }
+.lp-legal aside nav { display: flex; flex-direction: column; gap: 0.2rem; margin: 0.6rem 0 1.2rem; }
+.lp-legal aside nav a { display: flex; align-items: center; gap: 0.6rem; padding: 0.55rem 0.8rem; border-radius: 10px; font-size: 0.92rem; font-weight: 600; color: var(--soft); transition: background 0.2s, color 0.2s; }
+.lp-legal aside nav a:hover { color: var(--text); background: rgba(255, 255, 255, 0.6); }
+.lp-legal aside nav a[aria-current] { color: var(--green); background: #e3f1e9; }
+.lp-legal-when { font-size: 0.76rem; line-height: 1.6; color: var(--soft); }
+.lp-legal-body section { padding: 1.8rem 2rem; margin-bottom: 1.4rem; border: 1px solid rgba(96, 52, 20, 0.14); border-radius: 24px; background: rgba(255, 255, 255, 0.72); scroll-margin-top: 6rem; }
+.lp-legal-body header { display: flex; align-items: center; gap: 1rem; padding-bottom: 1.1rem; margin-bottom: 0.4rem; border-bottom: 1px solid var(--line); }
+.lp-legal-body header i { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 13px; background: #e3f1e9; color: var(--green); }
+.lp .lp-legal-body h1 { margin: 0; font-size: 1.6rem; line-height: 1.1; letter-spacing: -0.03em; }
+.lp-legal-body header p { margin: 0.2rem 0 0; font-size: 0.92rem; color: var(--soft); }
+.lp-legal-body article { padding: 0.95rem 0; border-bottom: 1px dashed rgba(96, 52, 20, 0.18); }
+.lp-legal-body article:last-child { border-bottom: 0; padding-bottom: 0.2rem; }
+.lp .lp-legal-body h2 { margin: 0 0 0.3rem; font-size: 1rem; font-weight: 700; }
+.lp-legal-body article p { margin: 0; max-width: 62ch; font-size: 0.94rem; line-height: 1.6; color: var(--soft); }
+@media (max-width: 899px) {
+  .lp-legal { grid-template-columns: 1fr; gap: 1.2rem; padding: 5.2rem 1rem 2.5rem; }
+  .lp-legal aside { position: static; }
+  .lp-legal aside nav { flex-direction: row; flex-wrap: wrap; }
+  .lp-legal-body section { padding: 1.2rem 1.1rem; border-radius: 18px; }
 }
