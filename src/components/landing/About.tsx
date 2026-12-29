@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { HardHat, MessageCircle, Package } from "lucide-react";
+import { ChevronDown, HardHat, MessageCircle, Package } from "lucide-react";
 import { CNPJ, CNPJ_EXAMPLE, WHATSAPP, WHATSAPP_LABEL } from "./company";
 import Scene from "./Scene";
 import Title from "./Title";
@@ -27,34 +27,38 @@ const About = () => {
     <Scene id="sobre" layout="bare" className="lp-dark">
       <div className="lp-about">
         <div className="lp-about-say">
-          <Title tag="Quem somos" lead="Uma coisa só:" mark="o grão guardado." />
+          <Title tag="Quem somos" lead="Uma coisa só:" mark="o grão guardado." stack />
           <p className="lp-side-lead">Somos uma equipe pequena que cuida da temperatura do grão dos outros como se fosse o nosso. Do envio do equipamento ao suporte, você fala com a mesma gente.</p>
-        </div>
-
-        <ul className="lp-about-facts">
-          {FACTS.map(([Icon, title, text]) => (
-            <li key={title}>
-              <i><Icon size={20} strokeWidth={1.7} aria-hidden="true" /></i>
-              <b>{title}</b>
-              <p>{text}</p>
-            </li>
-          ))}
-        </ul>
-
-        <div className="lp-faq">
-          <div role="group" aria-label="Dúvidas">
-            {FAQ.map(([question], i) => (
-              <button key={question} type="button" aria-pressed={open === i} onClick={() => setOpen(i)}>{question}</button>
+          <ul className="lp-about-facts">
+            {FACTS.map(([Icon, title, text]) => (
+              <li key={title}>
+                <i><Icon size={18} strokeWidth={1.8} aria-hidden="true" /></i>
+                <div>
+                  <b>{title}</b>
+                  <p>{text}</p>
+                </div>
+              </li>
             ))}
+          </ul>
+          <div className="lp-about-foot">
+            <a className="lp-btn light" href={`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(HELLO)}`} target="_blank" rel="noreferrer">
+              <MessageCircle size={18} aria-hidden="true" /> {WHATSAPP_LABEL}
+            </a>
+            <p className="lp-side-note">AgroMonitor, CNPJ {CNPJ}{CNPJ_EXAMPLE && " (exemplo)"}</p>
           </div>
-          <p key={open} aria-live="polite">{FAQ[open][1]}</p>
         </div>
 
-        <div className="lp-about-foot">
-          <a className="lp-btn light" href={`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(HELLO)}`} target="_blank" rel="noreferrer">
-            <MessageCircle size={18} aria-hidden="true" /> {WHATSAPP_LABEL}
-          </a>
-          <p className="lp-side-note">AgroMonitor, CNPJ {CNPJ}{CNPJ_EXAMPLE && " (exemplo)"}</p>
+        <div className="lp-faq-list">
+          <p className="lp-faq-title">O que mais perguntam</p>
+          {FAQ.map(([question, answer], i) => (
+            <div key={question} className={open === i ? "open" : undefined}>
+              <button type="button" aria-expanded={open === i} onClick={() => setOpen(i)}>
+                {question}
+                <ChevronDown size={18} aria-hidden="true" />
+              </button>
+              <p>{answer}</p>
+            </div>
+          ))}
         </div>
       </div>
     </Scene>

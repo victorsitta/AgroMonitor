@@ -1,5 +1,5 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
-import { BellRing, Cable, ChevronLeft, ChevronRight, CircleCheck, CloudSun, Droplets, Pause, Play, Router, ThermometerSun, Wind } from "lucide-react";
+import { BellRing, Cable, ChevronLeft, ChevronRight, CircleCheck, CloudSun, Droplets, Pause, Play, Router, ShieldCheck, ThermometerSun, Wind } from "lucide-react";
 import { DAYS, LIMIT, SCENARIOS, alertDay, hottest } from "./sim/model";
 import type { PartId, SceneState } from "./scene/shared";
 import CountUp from "./CountUp";
@@ -306,17 +306,17 @@ const Story = () => {
             <div className={stepClass(0)}>
               <div className="lp-panel">
                 <Kicker n={1}>Por dentro do silo</Kicker>
-                <h2>Sensores <em>no meio do grão</em></h2>
-                <p className="lp-inside">Os cabos descem pela massa de grão e medem a temperatura em vários pontos. A central manda as leituras para o seu celular.</p>
+                <h2>Veja o grão <em>por dentro</em></h2>
+                <p className="lp-inside">Cabos descem pela massa de grão e medem a temperatura em vários pontos. A central manda tudo para o seu celular.</p>
                 <div className="lp-cables">
                   {CABLES.map(([name, levels], i) => (
                     <CableReading key={name} name={name} levels={[...levels]} wait={0.3 + i * 0.25} />
                   ))}
                   <p>Doze pontos de leitura num silo tranquilo. Nada acima dos 28°.</p>
                 </div>
-                <p className="lp-gain">Você sabe o que acontece lá dentro <b>sem abrir a tampa</b> nem mandar ninguém subir.</p>
+                <p className="lp-gain"><ShieldCheck size={16} aria-hidden="true" />Você sabe o que acontece lá dentro <b>sem abrir a tampa</b> e sem mandar ninguém subir.</p>
                 <p className="lp-foot">
-                  Avance para ver o que acontece lá dentro.
+                  Avance e veja um foco de calor nascer.
                   <small>Modelo ilustrativo</small>
                 </p>
               </div>
@@ -381,7 +381,7 @@ const Story = () => {
                   <BellRing size={15} aria-hidden="true" />
                   {warned ? `Aviso no WhatsApp no dia ${alert}` : alert === undefined ? "Sem aviso em 30 dias" : "Sem aviso até aqui"}
                 </p>
-                <p className="lp-gain">
+                <p className="lp-gain"><ShieldCheck size={16} aria-hidden="true" />
                   {warned
                     ? <>O aviso chegou <b>com o foco ainda pequeno</b>. Sem sensor, ele seguiria até o dia {DAYS} chegando a {br(series[DAYS])}°.</>
                     : alert === undefined
@@ -398,7 +398,7 @@ const Story = () => {
             <div className={stepClass(2)}>
               <div className="lp-panel">
                 <Kicker n={3}>O equipamento que enviamos</Kicker>
-                <h2>O que chega <em>na fazenda</em></h2>
+                <h2>O que chega <em>na sua fazenda</em></h2>
                 <div className="lp-kit">
                   {KIT.map(({ id, icon: Icon, name, short }, i) => (
                     <button key={id} type="button" style={delay(i)} onClick={() => setPart(id)} aria-label={`${name}: ver em 3D`}>
@@ -408,7 +408,7 @@ const Story = () => {
                     </button>
                   ))}
                 </div>
-                <p className="lp-gain">Chega montado e testado, com os cabos <b>no tamanho do seu silo</b>. Nada para comprar por fora.</p>
+                <p className="lp-gain"><ShieldCheck size={16} aria-hidden="true" />Chega montado e testado, com os cabos <b>no tamanho do seu silo</b>. Nada para comprar por fora.</p>
                 <p className="lp-kit-hint">Toque em uma peça para ver em 3D</p>
               </div>
             </div>
@@ -416,7 +416,7 @@ const Story = () => {
             <div className={stepClass(3)}>
               <div className="lp-panel">
                 <Kicker n={4}>Como funciona</Kicker>
-                <h2>Em <em>quatro passos</em></h2>
+                <h2>Do pedido ao <em>silo ligado</em></h2>
                 <ol className="lp-steps-list">
                   {FLOW.map(({ who, tone, title, text }, i) => (
                     <li key={title} style={delay(i)}>
@@ -429,14 +429,14 @@ const Story = () => {
                     </li>
                   ))}
                 </ol>
-                <p className="lp-gain">A operação não para. <b>O kit chega pronto</b> e o guia mostra cada passo; a gente fica no WhatsApp.</p>
+                <p className="lp-gain"><ShieldCheck size={16} aria-hidden="true" />A operação não para. <b>O kit chega pronto</b> e o guia mostra cada passo; a gente fica no WhatsApp.</p>
               </div>
             </div>
 
             <div className={stepClass(4)}>
               <div className="lp-panel">
                 <Kicker n={5}>O aviso</Kicker>
-                <h2>Saiba <em>onde olhar</em></h2>
+                <h2>O aviso diz <em>onde olhar</em></h2>
                 <ul className="lp-readings">
                   {READINGS.map(([silo, t], i) => (
                     <li key={silo} className={t > 28 ? "hot" : ""} style={delay(i)}>

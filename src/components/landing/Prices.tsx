@@ -11,6 +11,7 @@ const PLANS = [
     title: "Kit",
     price: "R$ 11.900",
     unit: "por silo",
+    note: "Preço fechado no orçamento, pelo tamanho do silo e a distância.",
     items: ["Cabos de temperatura sob medida", "Central e sensor do ar", "Envio para a fazenda", "Guia de instalação passo a passo"],
     out: "Instalação, obra civil e ponto de energia ficam por sua conta.",
   },
@@ -21,6 +22,7 @@ const PLANS = [
     title: "Acompanhamento",
     price: "R$ 109",
     unit: "por silo, ao mês",
+    note: "Dá R$ 3,60 por dia. Um foco que passa um mês sem ninguém ver custa bem mais.",
     items: ["Temperatura e histórico, dia e noite", "Aviso no WhatsApp quando passa do limite", "Suporte com gente de verdade", "Central e cabos com cobertura"],
     out: "Chip de celular, quando precisar, à parte.",
   },
@@ -34,8 +36,9 @@ const Prices = () => (
         <p className="lp-side-lead">O preço final sai no orçamento, conforme o tamanho do silo e a distância. Estes são os valores de partida para um silo pequeno.</p>
       </div>
 
-      <div className="lp-plans">
-        {PLANS.map(({ tone, icon: Icon, when, title, price, unit, items, out }) => (
+      <div className="lp-plans" aria-label="Os dois planos, juntos">
+        <span className="lp-plans-plus" aria-hidden="true">+</span>
+        {PLANS.map(({ tone, icon: Icon, when, title, price, unit, note, items, out }) => (
           <article key={tone} className={tone}>
             <header>
               <i><Icon size={18} strokeWidth={1.8} aria-hidden="true" /></i>
@@ -47,6 +50,7 @@ const Prices = () => (
               <strong>{price}</strong>
               <span>{unit}</span>
             </p>
+            {note && <p className="lp-plan-note">{note}</p>}
             <ul>
               {items.map((text) => (
                 <li key={text}><i><Check size={12} strokeWidth={3} aria-hidden="true" /></i> {text}</li>
@@ -57,11 +61,9 @@ const Prices = () => (
         ))}
       </div>
 
-      {/* a conta que o produtor faz de cabeça */}
-      <div className="lp-price-day">
-        <strong>R$ 3,60</strong>
-        <span>por dia, por silo, para saber a temperatura do grão. Um foco que passa um mês sem ninguém ver costuma custar bem mais que isso.</span>
+      <div className="lp-plans-cta">
         <a className="lp-btn" href="#contato">Pedir orçamento</a>
+        <small>Resposta no mesmo dia útil, sem compromisso.</small>
       </div>
     </div>
   </Scene>
