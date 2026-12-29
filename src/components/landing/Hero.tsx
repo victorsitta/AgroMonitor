@@ -42,7 +42,7 @@ const Hero = () => {
             <span><em>Você fica sabendo.</em></span>
           </h1>
           <p className="lp-top-lead">
-            Sensores dentro da massa de grão medem a temperatura dia e noite. <b>Passou do limite, o aviso chega no seu WhatsApp.</b> Nós enviamos o equipamento e acompanhamos o silo. A instalação é sua, com o nosso guia.
+            Sensores no meio do grão medem a temperatura dia e noite. <b>Passou do limite, o aviso chega no seu WhatsApp.</b> Você recebe o kit pronto e instala com o nosso guia.
           </p>
           <div className="lp-actions">
             <a className="lp-btn" href="#contato">
