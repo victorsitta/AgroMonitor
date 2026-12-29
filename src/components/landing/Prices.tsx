@@ -34,6 +34,10 @@ const Prices = () => (
       <div className="lp-pricing-say">
         <Title tag="Planos" lead="O kit uma vez," mark="o cuidado todo mês." stack />
         <p className="lp-side-lead">O preço final sai no orçamento, conforme o tamanho do silo e a distância. Estes são os valores de partida para um silo pequeno.</p>
+      <div className="lp-plans-cta">
+        <a className="lp-btn" href="#contato">Pedir orçamento</a>
+        <small>Resposta no mesmo dia útil, sem compromisso.</small>
+      </div>
       </div>
 
       <div className="lp-plans" aria-label="Os dois planos, juntos">
@@ -61,10 +65,6 @@ const Prices = () => (
         ))}
       </div>
 
-      <div className="lp-plans-cta">
-        <a className="lp-btn" href="#contato">Pedir orçamento</a>
-        <small>Resposta no mesmo dia útil, sem compromisso.</small>
-      </div>
     </div>
   </Scene>
 );
