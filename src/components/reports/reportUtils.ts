@@ -51,12 +51,15 @@ export function siloMaxAt(now: number, item: SiloItem, at: number) {
   return values.length ? Math.max(...values.map((r) => r.value)) : undefined;
 }
 
-/** média e máxima do silo no período, amostrando a cada 24 h */
+/** média e máxima do silo no período: uma amostra por dia e, se o período chega até agora, a leitura de agora */
 export function siloTemps(now: number, item: SiloItem, range: Range) {
   const points = grainPoints(item);
   const values: number[] = [];
   let max = -Infinity;
-  for (let at = range.start; at < range.end; at += 24 * HOUR) {
+  const times: number[] = [];
+  for (let at = range.start; at < Math.min(range.end, now); at += 24 * HOUR) times.push(at);
+  if (now >= range.start && now <= range.end) times.push(now);
+  for (const at of times) {
     if (at > now || at < oldestAt(now)) continue;
     const hoursAgo = (now - at) / HOUR;
     points.forEach(([c, p]) => {

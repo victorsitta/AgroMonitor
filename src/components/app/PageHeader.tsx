@@ -19,7 +19,10 @@ const PageHeader = ({ title, description, actions, children, className }: Props)
         <h1 className="text-xl font-semibold leading-tight tracking-tight lg:text-2xl">{title}</h1>
         {description && <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>}
       </div>
-      {actions && <div className="flex min-w-0 flex-wrap items-center gap-1.5 print:hidden sm:shrink-0">{actions}</div>}
+      {actions && <div
+          // no celular os botões apertam e o segundo perde o desenho: assim os 3 pontinhos ficam na mesma linha
+          className="flex min-w-0 flex-wrap items-center gap-1.5 print:hidden max-sm:gap-1 max-sm:[&>*:not([aria-label])]:px-2 max-sm:[&>*:nth-child(2):not([aria-label])>svg]:hidden sm:shrink-0"
+        >{actions}</div>}
     </div>
     {children}
   </div>

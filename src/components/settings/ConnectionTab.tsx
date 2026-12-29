@@ -29,7 +29,7 @@ type Network = Connection["network"];
 
 const INTERVALS = [15, 30, 60];
 const KEEP_DAYS = [7, 15, 30];
-const README_URL = "https://github.com/victorsitta/AgroMonitor#11-ligar-o-banco";
+const GUIDE_URL = "https://github.com/victorsitta/AgroMonitor/blob/main/docs/banco.md";
 
 async function copy(text: string, what: string) {
   try {
@@ -86,8 +86,8 @@ function HowTo() {
         <Steps icon={Cloud} title="Na nuvem (Supabase)" steps={CLOUD_STEPS} />
       </div>
       <p className="border-t-2 border-primary/35 px-3 py-2 text-sm">
-        <a href={README_URL} target="_blank" rel="noreferrer" className="text-primary hover:underline">
-          Passo a passo completo no README
+        <a href={GUIDE_URL} target="_blank" rel="noreferrer" className="text-primary hover:underline">
+          Passo a passo completo
         </a>
       </p>
     </>

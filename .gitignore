@@ -36,3 +36,6 @@ supabase/functions/.env
 
 # página de colar com o endereço do projeto (npm run db:colar)
 supabase/colar/ABRIR.html
+
+# prints e vídeo em tamanho cheio (os do README ficam em docs/)
+print/
