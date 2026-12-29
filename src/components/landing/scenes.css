@@ -535,3 +535,19 @@
   .lp-legal aside nav { flex-direction: row; flex-wrap: wrap; }
   .lp-legal-body section { padding: 1.2rem 1.1rem; border-radius: 18px; }
 }
+/* quem somos na altura das outras telas: tudo um pouco mais junto */
+.lp-about-say .lp-side-lead { margin-bottom: 1rem; font-size: 0.95rem; }
+.lp-about-facts { margin-bottom: 1rem; }
+.lp-about-facts li { gap: 0.8rem; padding: 0.65rem 0; }
+.lp-about-facts i { width: 30px; height: 30px; border-radius: 9px; }
+.lp-about-facts b { margin-bottom: 0.1rem; font-size: 0.95rem; }
+.lp-about-facts p { font-size: 0.82rem; line-height: 1.45; }
+.lp-about-now { margin-bottom: 1rem; padding: 0.65rem 0.9rem; font-size: 0.86rem; }
+.lp-about-wa { padding: 0.55rem 0.8rem; }
+.lp-about-wa i { width: 36px; height: 36px; border-radius: 10px; }
+.lp-about-wa b { font-size: 0.98rem; }
+.lp-about-cnpj { margin-top: 0.55rem; }
+.lp-faq-list { padding: 1rem 1.3rem 0.3rem; }
+.lp-faq-list button { padding: 0.58rem 0; font-size: 0.95rem; }
+.lp-faq-list > div > p { font-size: 0.86rem; }
+.lp-faq-list .open > p { padding-bottom: 0.7rem; }
