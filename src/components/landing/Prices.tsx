@@ -16,7 +16,7 @@ const LINES = [
     price: KIT,
     unit: "por silo",
     items: ["Cabos de temperatura sob medida", "Central e sensor do ar", "Envio para a fazenda", "Guia de instalação passo a passo"],
-    note: "Instalação, obra civil e ponto de energia ficam por sua conta.",
+    note: "Ficam por sua conta o técnico dos cabos e o ponto de energia.",
   },
   {
     tone: "month",
@@ -25,7 +25,7 @@ const LINES = [
     when: "por mês",
     price: MONTH,
     unit: "por silo, ao mês",
-    items: ["Temperatura e histórico, dia e noite", "Aviso no WhatsApp quando passa do limite", "Suporte com gente de verdade", "Se um cabo ou a central parar, a troca é por nossa conta"],
+    items: ["Temperatura e histórico, dia e noite", "Aviso no WhatsApp quando passa do limite", "Suporte da equipe no WhatsApp", "Aviso quando um cabo para de responder"],
     note: "Dá R$ 3,60 por dia. Chip de celular, quando precisar, à parte.",
   },
 ];
@@ -36,7 +36,7 @@ const Prices = () => (
     <div className="lp-pricing">
       <div className="lp-pricing-say">
         <Title tag="Planos" lead="O kit uma vez," mark="o cuidado todo mês." stack />
-        <p className="lp-side-lead">O preço final sai no orçamento, conforme o tamanho do silo e a distância. Estes são os valores de partida para um silo de até 500 toneladas.</p>
+        <p className="lp-side-lead">O preço final sai no orçamento, conforme o tamanho do silo, quantos são e a distância. A garantia vai por escrito. Estes são os valores de partida para um silo de até 500 toneladas.</p>
         <div className="lp-plans-cta">
           <a className="lp-btn" href="#contato">Pedir orçamento</a>
           <small>Resposta no mesmo dia útil, sem compromisso.</small>
@@ -70,9 +70,9 @@ const Prices = () => (
           </article>
         ))}
         <footer>
-          <span>Primeiro mês, um silo</span>
+          <span>Kit e primeiro mês, um silo</span>
           <b>{real(KIT + MONTH)}</b>
-          <small>Depois, só a mensalidade. Sem fidelidade: para quando você quiser.</small>
+          <small>Sem contar o técnico. Depois, só a mensalidade, sem fidelidade.</small>
         </footer>
       </div>
     </div>

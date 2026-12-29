@@ -7,9 +7,9 @@ import { WHATSAPP, WHATSAPP_LABEL } from "./company";
 
 /** o que acontece depois de enviar */
 const NEXT = [
-  [MessageCircle, "Respondemos no WhatsApp", "No mesmo dia útil, gente de verdade."],
+  [MessageCircle, "Respondemos no WhatsApp", "No mesmo dia útil."],
   [Camera, "Pedimos fotos e medidas", "Altura, diâmetro e quantos silos. Você manda do celular."],
-  [FileCheck, "Mandamos o orçamento fechado", "Kit e mensalidade, sem surpresa."],
+  [FileCheck, "Mandamos o orçamento fechado", "Kit, mensalidade e garantia por escrito, e o que fica por sua conta."],
 ] as const;
 
 const FIELDS = [

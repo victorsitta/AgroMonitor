@@ -73,7 +73,7 @@ const Legal = () => {
               </Link>
             ))}
           </nav>
-          <p className="lp-legal-when">Atualizado em {UPDATED}.<br />AgroMonitor, CNPJ {CNPJ}{CNPJ_EXAMPLE && " (exemplo)"}.<br />Dúvidas: WhatsApp {WHATSAPP_LABEL}.</p>
+          <p className="lp-legal-when">Atualizado em {UPDATED}.<br />AgroMonitor{!CNPJ_EXAMPLE && `, CNPJ ${CNPJ}`}.<br />Dúvidas: WhatsApp {WHATSAPP_LABEL}.</p>
         </aside>
         <div className="lp-legal-body">
           {SECTIONS.map(({ id, icon: Icon, title, sub, parts }) => (

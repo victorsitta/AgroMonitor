@@ -3,9 +3,9 @@ import { ArrowDown, HardHat, MessageCircle, Ruler } from "lucide-react";
 import Cable from "./Cable";
 
 const PROMISES = [
-  [Ruler, "Cabos sob medida", "Orçamento antes de enviar"],
-  [HardHat, "Instalação guiada", "Você instala com o nosso passo a passo"],
-  [MessageCircle, "Suporte no WhatsApp", "Quem atende conhece o seu silo"],
+  [Ruler, "Cabos sob medida", "Você aprova o orçamento antes"],
+  [HardHat, "Instalação guiada", "Nosso guia por fora, um técnico nos cabos"],
+  [MessageCircle, "Suporte no WhatsApp", "Você fala direto com a equipe"],
 ] as const;
 
 /** o cabo 3 do silo D, nível a nível, só para o desenho */
@@ -42,7 +42,7 @@ const Hero = () => {
             <span><em>Você fica sabendo.</em></span>
           </h1>
           <p className="lp-top-lead">
-            Sensores no meio do grão medem a temperatura dia e noite. <b>Passou do limite, o aviso chega no seu WhatsApp.</b> Você recebe o kit pronto e instala com o nosso guia.
+            Sensores no meio do grão medem a temperatura dia e noite. <b>Passou do limite, o aviso chega no seu WhatsApp.</b> Você recebe o kit pronto e o guia para instalar.
           </p>
           <div className="lp-actions">
             <a className="lp-btn" href="#contato">

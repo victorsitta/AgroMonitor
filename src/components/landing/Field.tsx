@@ -3,7 +3,7 @@ import { photo, PHOTOS } from "@/components/auth/photos";
 import Scene from "./Scene";
 import Title from "./Title";
 
-/** fonte: plano/01, IN MAPA 29/2011 (sistema de certificação de armazéns) */
+/** fonte: IN MAPA 29/2011 (certificação de armazéns). É referência técnica: a certificação é voluntária (plano/01 e plano/15), não dizer que obriga o produtor */
 const SOURCE = "https://www.gov.br/agricultura/pt-br/assuntos/politica-agricola/infraestrutura-e-logistica/documentos-infraestrutura/29.pdf";
 
 /** um silo em corte, com os cabos e os pontos de medição espalhados por igual */
@@ -22,9 +22,9 @@ const SiloMarks = () => (
 );
 
 const Field = () => (
-  <Scene id="norma" flip layout="wide" frame={<img src={photo(PHOTOS.silos, 1400)} alt="Silos metálicos com a luz do fim da tarde" loading="lazy" />} tag="IN 29/2011 · MAPA">
-    <Title tag="Armazenagem" lead="Medir a temperatura" mark="não é opção. É norma." stack />
-    <p className="lp-side-lead">Quem guarda grão a granel na fazenda, no coletor ou no intermediário já tem que ter termometria. A Instrução Normativa 29/2011 do MAPA diz quanto e com que frequência.</p>
+  <Scene id="norma" flip layout="wide" frame={<img src={photo(PHOTOS.silos, 1400)} alt="Silos metálicos com a luz do fim da tarde" loading="lazy" />} tag="Referência do Ministério da Agricultura">
+    <Title tag="A medida certa" lead="Quantos pontos" mark="o seu silo precisa?" stack />
+    <p className="lp-side-lead">Usamos como base a Instrução Normativa 29/2011, que o Ministério da Agricultura criou para certificar armazéns. Ela não obriga quem guarda só o próprio grão, mas é uma boa medida.</p>
 
     <div className="lp-big">
       <strong>1</strong>
@@ -38,12 +38,12 @@ const Field = () => (
 
     <dl className="lp-facts">
       <div>
-        <dt>Registro</dt>
-        <dd>Leituras guardadas, no mínimo uma vez por semana.</dd>
+        <dt>Na prática</dt>
+        <dd>Um silo de 500 t de soja tem perto de 650 m³. São pelo menos 5 pontos.</dd>
       </div>
       <div>
         <dt>Com o AgroMonitor</dt>
-        <dd>A leitura é contínua e o histórico já é o registro. Sem planilha e sem subir no silo.</dd>
+        <dd>As leituras ficam guardadas no histórico. Sem planilha e sem subir no silo.</dd>
       </div>
     </dl>
 

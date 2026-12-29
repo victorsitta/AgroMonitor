@@ -4,7 +4,7 @@ import { CNPJ, CNPJ_EXAMPLE, WHATSAPP, WHATSAPP_LABEL } from "./company";
 
 /** [título da coluna, [rótulo, destino]]: o destino com "/" é outra página; com "#", uma parte da inicial */
 const COLUMNS: [string, [string, string][]][] = [
-  ["Produto", [["Como funciona", "/#por-dentro"], ["Equipamento", "/#kit"], ["Norma", "/#norma"], ["Planos", "/#contratar"], ["Pedir orçamento", "/#contato"]]],
+  ["Produto", [["Como funciona", "/#por-dentro"], ["Equipamento", "/#kit"], ["Pontos de medição", "/#norma"], ["Planos", "/#contratar"], ["Pedir orçamento", "/#contato"]]],
   ["Empresa", [["Quem somos", "/#sobre"], ["Dúvidas frequentes", "/#sobre"], ["Entrar na plataforma", "/login"], ["Criar conta", "/register"]]],
   ["Legal", [["Privacidade", "/legal#privacidade"], ["Termos de uso", "/legal#termos"], ["Segurança dos dados", "/legal#seguranca"]]],
 ];
@@ -36,7 +36,7 @@ const Footer = () => (
       ))}
     </div>
     <div className="lp-footer-line">
-      <small>© {new Date().getFullYear()} AgroMonitor, CNPJ {CNPJ}{CNPJ_EXAMPLE && " (exemplo)"}</small>
+      <small>© {new Date().getFullYear()} AgroMonitor{!CNPJ_EXAMPLE && `, CNPJ ${CNPJ}`}</small>
       <small>Apoia a sua decisão. Não substitui a inspeção nem o responsável técnico.</small>
     </div>
   </footer>

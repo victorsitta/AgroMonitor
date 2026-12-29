@@ -332,7 +332,7 @@ const Story = () => {
               <div className="lp-panel">
                 <Kicker n={1}>Por dentro do silo</Kicker>
                 <h2>Veja o grão <em>por dentro</em></h2>
-                <p className="lp-inside">Cabos descem pela massa de grão e medem a temperatura em vários pontos. A central manda tudo para o seu celular.</p>
+                <p className="lp-inside">Cabos descem pela massa de grão e medem a temperatura em vários pontos. A central envia as leituras, e você acompanha pelo celular.</p>
                 <div className="lp-cables">
                   {CABLES.map(([name, levels], i) => (
                     <CableReading key={name} name={name} levels={[...levels]} wait={0.3 + i * 0.25} />
@@ -435,7 +435,7 @@ const Story = () => {
                     </button>
                   ))}
                 </div>
-                <p className="lp-gain"><ShieldCheck size={16} aria-hidden="true" />Chega montado e testado, com os cabos <b>no tamanho do seu silo</b>. Nada para comprar por fora.</p>
+                <p className="lp-gain"><ShieldCheck size={16} aria-hidden="true" />Chega montado e testado, com os cabos <b>no tamanho do seu silo</b>.</p>
                 <p className="lp-kit-hint">Toque em uma peça para ver em 3D</p>
               </div>
             </div>
@@ -456,7 +456,7 @@ const Story = () => {
                     </li>
                   ))}
                 </ol>
-                <p className="lp-gain"><ShieldCheck size={16} aria-hidden="true" />A operação não para. <b>O kit chega pronto</b> e o guia mostra cada passo; a gente fica no WhatsApp.</p>
+                <p className="lp-gain"><ShieldCheck size={16} aria-hidden="true" /><b>O kit chega pronto</b> e o guia mostra cada passo. Travou, chame a gente no WhatsApp.</p>
               </div>
             </div>
 
@@ -486,7 +486,7 @@ const Story = () => {
                     <span>Ver silo</span>
                   </footer>
                 </div>
-                <p className="lp-foot">Aí é ligar a aeração ou revolver esse ponto, e ver no gráfico a temperatura voltar.</p>
+                <p className="lp-foot">Com o ponto certo na mão, você decide a aeração com o seu responsável técnico, sem entrar no silo.</p>
                 <div className="lp-actions lp-story-cta">
                   <a className="lp-btn" href="#contato">
                     Quero isso no meu silo
