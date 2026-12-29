@@ -328,6 +328,9 @@ export async function startSync(user: SyncUser, options: SyncOptions = {}): Prom
       return undefined;
     }
     setFarm(found);
+    // documentos e leituras ao mesmo tempo: a tela abre na metade da espera
+    let docsDone = () => {};
+    startReadings(found.id, new Promise<void>((resolve) => (docsDone = resolve)));
     await pullAll(found.id);
     if (mySession !== session) return undefined;
     setPhase("pronta");
@@ -342,7 +345,7 @@ export async function startSync(user: SyncUser, options: SyncOptions = {}): Prom
     setCreatedHook((store) => void pullLate(store, found.id, mySession));
     if (typeof document !== "undefined") document.addEventListener("visibilitychange", onHide);
     setBackendStatus({ lastSyncAt: Date.now(), error: undefined });
-    startReadings(found.id);
+    docsDone();
     openChannel(found.id);
     return found;
   } catch (e) {

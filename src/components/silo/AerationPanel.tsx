@@ -9,9 +9,9 @@ import Chip from "@/components/app/Chip";
 import Empty from "@/components/app/Empty";
 import Stat from "@/components/app/Stat";
 import { Button } from "@/components/ui/button";
-import { aerations, airSample, HOUR, type Silo } from "@/data/siloData";
+import { airSample, HOUR, type Silo } from "@/data/siloData";
 import { fmtDateTime } from "@/lib/dates";
-import { useJournal } from "@/lib/journal";
+import { aerationRuns, useJournal } from "@/lib/journal";
 import type { Evaluation } from "@/lib/siloRules";
 import { updateSilo, type SiloSettings } from "@/lib/siloStore";
 import { useWeather, weatherAt, weatherSourceLabel } from "@/lib/weather";
@@ -85,8 +85,7 @@ const AerationPanel = ({ silo, settings, evaluation, now }: Props) => {
   const axis = niceAxis([...forecast.map((f) => f.tempOut), ...(avg !== undefined ? [avg] : [])]);
   const hour = (at: number) => new Date(at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 
-  const journal = useJournal().filter((j) => j.siloId === silo.id && j.kind === "aeracao");
-  const runs = aerations(now, silo);
+  const runs = aerationRuns(now, silo.id, useJournal());
   const hours30d = runs.filter((r) => r.to > now - 30 * 24 * HOUR).reduce((s, r) => s + (r.to - r.from) / HOUR, 0);
   const color = verdict.kind === "ligar" ? LEVEL_COLOR.normal : verdict.kind === "bloqueado" ? LEVEL_COLOR.critico : verdict.kind === "esperar" ? LEVEL_COLOR.atencao : undefined;
   const Icon = verdict.kind === "bloqueado" ? Ban : verdict.kind === "ligar" ? Fan : Clock;
@@ -160,29 +159,21 @@ const AerationPanel = ({ silo, settings, evaluation, now }: Props) => {
       </Panel>
 
       <Panel icon={Clock} title="Registro da aeração" side={<span className="whitespace-nowrap text-xs text-muted-foreground tabular-nums">{fmt(hours30d, 0)} h em 30 dias</span>} bodyClassName="flex flex-col" className="lg:self-start">
-        {runs.length === 0 && journal.length === 0 ? (
-          <Empty icon={Fan} title="Nenhuma aeração registrada" text="Quando a central vir o ventilador ligado, ou você marcar aqui, aparece nesta lista." />
+        {runs.length === 0 ? (
+          <Empty icon={Fan} title="Nenhuma aeração registrada" text="Marque aqui quando ligar e desligar o ventilador: cada vez aparece nesta lista, com as horas." />
         ) : (
           <ul className="divide-y divide-primary/25 px-3 text-sm">
-            {runs.map((r) => (
+            {runs.slice(0, 8).map((r) => (
               <li key={r.from} className="flex items-center gap-3 py-2">
                 <span className="min-w-0 flex-1">
                   <span className="block font-medium tabular-nums">
                     {fmtDateTime(r.from)} → {fmtDateTime(r.to)}
                   </span>
-                  <span className="block text-xs text-muted-foreground">registro da central</span>
+                  <span className="block text-xs text-muted-foreground">registrado no diário</span>
                 </span>
                 <span className="whitespace-nowrap text-sm font-semibold tabular-nums">
                   {fmt((r.to - r.from) / HOUR, 0)} <span className="text-xs font-medium text-muted-foreground">h</span>
                 </span>
-              </li>
-            ))}
-            {journal.map((j) => (
-              <li key={j.id} className="py-2">
-                <p className="font-medium">{j.text}</p>
-                <p className="text-xs text-muted-foreground">
-                  {fmtDateTime(j.at)} · {j.by}
-                </p>
               </li>
             ))}
           </ul>

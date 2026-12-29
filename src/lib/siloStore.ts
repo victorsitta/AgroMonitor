@@ -29,7 +29,12 @@ export interface SiloSettings {
 
 type AllSettings = Record<string, SiloSettings>;
 
-const seed = (): AllSettings => Object.fromEntries(silos.map((s) => [s.id, { state: s.state, level: s.level, aerating: false, care: {} }]));
+/** no exemplo, o sensor mudo do Silo C já tem quem cuide */
+const SEED_CARE: Record<string, () => Record<string, Care>> = {
+  "silo-c": () => ({ "silo-c/silo-c-c1-p2": { status: "cuidando", at: Date.now() - 22 * 3_600_000, note: "Técnico marcado para trocar o conector" } }),
+};
+
+const seed = (): AllSettings => Object.fromEntries(silos.map((s) => [s.id, { state: s.state, level: s.level, aerating: false, care: SEED_CARE[s.id]?.() ?? {} }]));
 
 export const siloStore = createStore<AllSettings>("silos", seed);
 

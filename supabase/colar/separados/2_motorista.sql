@@ -1,4 +1,4 @@
--- PASSO 2 de 7 · copiado de supabase/03_motorista.sql por scripts/colar.mjs em 2026-12-29. Edite o original.
+-- PASSO 2 de 8 · copiado de supabase/03_motorista.sql por scripts/colar.mjs em 2026-12-29. Edite o original.
 
 do $$ begin
   if to_regclass('public.load_links') is not null then

@@ -61,13 +61,13 @@ function TopList({ silo, evaluation, selected, onSelect, measure, now }: Omit<Pr
                 onClick={() => onSelect(p.id)}
                 aria-pressed={on}
                 className={cn(
-                  "relative flex w-full items-center gap-2 rounded px-1.5 py-1 text-left text-xs outline-none transition-colors hover:bg-primary/[0.04] focus-visible:ring-2 focus-visible:ring-ring",
+                  "relative flex w-full items-center gap-1.5 rounded px-1.5 py-1 text-left text-xs outline-none transition-colors hover:bg-primary/[0.04] focus-visible:ring-2 focus-visible:ring-ring",
                   on && "bg-primary/[0.06] font-semibold",
                 )}
               >
                 {on && <span aria-hidden className="absolute inset-y-1 left-0 w-0.5 rounded-full bg-primary" />}
                 <span aria-hidden className="h-4 w-4 shrink-0 rounded-sm border border-foreground/10" style={{ backgroundColor: def.color(p.value).fill }} />
-                <span className="flex-1 whitespace-nowrap">
+                <span className="min-w-0 flex-1 truncate" title={`Cabo ${p.cableLabel}, ${p.height} m`}>
                   {p.cableLabel}, {p.height} m
                 </span>
                 {p.level !== "normal" && <Mark level={p.level} />}

@@ -50,6 +50,7 @@ Prefere passo a passo? Rode os arquivos de **`separados/`** um por vez, na ordem
 | 5 | `5_dados_de_exemplo.sql` | a conta **demo@exemplo.com** (com senha sorteada), a Fazenda Santa Luzia, 6 silos, cabos, pontos, 3 dias de leituras |
 | 6 | `6_estado_de_exemplo.sql` | o resto da fazenda de exemplo: configurações, contatos, estoque, motoristas, contratos, cargas, agenda, diário, links do motorista, e-mails |
 | 7 | `7_simulacao.sql` | a central de mentira dentro do banco: `simulate_tick()` a cada 5 minutos para a fazenda demo |
+| 8 | `8_historico.sql` | as consultas do passado do ar, da umidade e do CO₂ (gráficos do Histórico) |
 
 **Cole uma vez só.** Se as tabelas já existirem, o SQL para com um aviso e não muda nada: os dados dos
 clientes ficam como estão. O passo 6 pode ser repetido: ele recoloca a fazenda de exemplo
@@ -61,6 +62,10 @@ criada com essa senha; se já existir, a fazenda só é ligada a ela.
 
 **Já tinha colado uma versão sem a central de admin?** Não rode o `01_tudo.sql` de novo: rode só
 `separados/4_admin.sql` e depois `separados/6_estado_de_exemplo.sql`.
+
+**Já instalou e quer só atualizar os dados simulados?** Cole `separados/extra_dados_simulados.sql`. Ele traz as
+consultas do histórico e refaz a Fazenda Santa Luzia (30 dias de leituras, cargas, contratos, agenda, avisos e
+e-mails) em volta de hoje. Pode rodar de novo quando quiser; não toca nas fazendas dos clientes.
 
 ## 2b. Seu acesso de admin
 

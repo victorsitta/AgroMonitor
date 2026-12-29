@@ -24,7 +24,7 @@ const SUPA = path.join(ROOT, "supabase");
 const OUT = path.join(SUPA, "colar");
 
 /** ordem de execução no SQL Editor (não é a ordem numérica dos arquivos) */
-const SQL_ORDER = ["01_schema.sql", "03_motorista.sql", "04_emails.sql", "07_admin.sql", "02_dados_de_exemplo.sql", "05_estado_de_exemplo.sql", "06_simulacao.sql"];
+const SQL_ORDER = ["01_schema.sql", "03_motorista.sql", "04_emails.sql", "07_admin.sql", "02_dados_de_exemplo.sql", "05_estado_de_exemplo.sql", "06_simulacao.sql", "09_historico.sql"];
 
 /** as funções e o que cada uma precisa no painel */
 const FUNCTIONS = [
@@ -110,6 +110,22 @@ function buildSql() {
   const from = mails.indexOf("-- ---------- o relógio:");
   if (from < 0) throw new Error("não achei o relógio dos avisos em supabase/04_emails.sql");
   written.push(write(path.join(OUT, "separados", "extra_relogio_dos_avisos.sql"), `-- Pode rodar quantas vezes quiser: só agenda (ou reagenda) o relógio dos avisos. Não apaga nada.\n\n${mails.slice(from).trim()}\n`));
+  // só os dados simulados: para quem já instalou o pacote e quer a fazenda de exemplo completa. Não cria nem apaga tabela.
+  const demo = ["09_historico.sql", "05_estado_de_exemplo.sql", "06_simulacao.sql"].map((f) => safeForCloud(f, read(path.join(SUPA, f)).trim()));
+  written.push(
+    write(
+      path.join(OUT, "separados", "extra_dados_simulados.sql"),
+      [
+        `-- AgroMonitor · atualização: histórico do ar e dados simulados da fazenda de exemplo · gerado por scripts/colar.mjs em ${stamp}.`,
+        `-- Para quem JÁ colou o 01_tudo.sql. Pode rodar quantas vezes quiser: refaz só a "Fazenda Santa Luzia" (cargas,`,
+        `-- contratos, motoristas, agenda, estoque, diário, avisos, e-mails e 30 dias de leituras) com datas em volta de hoje.`,
+        `-- O que foi mudado à mão nessa fazenda de exemplo volta ao começo. As fazendas dos clientes não são tocadas.`,
+        "",
+        ...demo,
+        "",
+      ].join("\n"),
+    ),
+  );
   const header = [
     `-- AgroMonitor · TUDO num colar só · gerado por scripts/colar.mjs (npm run db:colar) em ${stamp}. Edite os originais em supabase/0N_*.sql.`,
     `-- Cole inteiro no SQL Editor do projeto (ou rode os arquivos de supabase/colar/separados/ um por vez, na ordem).`,

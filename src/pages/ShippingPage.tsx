@@ -211,11 +211,10 @@ const ShippingPage = () => {
           ) : (
             <RouteView loads={filtered} drivers={drivers} contracts={contracts} focusId={focusId} onFocus={setFocusId} />
           )}
+          <DriversPanel drivers={drivers} today={todaySuggestions} onEdit={(d) => setDriverDialog({ open: true, driver: d })} onNew={() => setDriverDialog({ open: true })} onPlan={(d) => openNew({ driverId: d.id })} />
         </section>
         <ContractsPanel contracts={contracts} loads={loads} onPlan={(c) => openNew({ contractId: c.id })} onEdit={(c) => setContractDialog({ open: true, contract: c })} onNew={() => setContractDialog({ open: true })} />
       </div>
-
-      <DriversPanel drivers={drivers} today={todaySuggestions} onEdit={(d) => setDriverDialog({ open: true, driver: d })} onNew={() => setDriverDialog({ open: true })} onPlan={(d) => openNew({ driverId: d.id })} />
 
       <p className="text-xs text-muted-foreground">Marcar "Entregue" com o ticket da balança baixa o estoque do silo. Cargas, contratos e motoristas de exemplo.</p>
 

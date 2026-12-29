@@ -1,4 +1,4 @@
--- PASSO 4 de 7 · copiado de supabase/07_admin.sql por scripts/colar.mjs em 2026-12-29. Edite o original.
+-- PASSO 4 de 8 · copiado de supabase/07_admin.sql por scripts/colar.mjs em 2026-12-29. Edite o original.
 
 -- AgroMonitor · 07 · central de admin
 -- Quem é admin é a gente (a AgroMonitor), por cima de todas as fazendas. Não é papel de fazenda:

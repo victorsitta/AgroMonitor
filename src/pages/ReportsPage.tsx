@@ -19,7 +19,8 @@ import WeeklyMaxChart from "@/components/reports/WeeklyMaxChart";
 import { BarDivider, BarSpacer, FilterBar, Segmented, SOFT_HOVER, SOFT_ITEMS } from "@/components/silo/ui";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { seedPastAlerts, type JournalKind } from "@/data/farm";
+import type { JournalKind } from "@/data/farm";
+import { useAlerts } from "@/lib/alerts";
 import { HOUR } from "@/data/siloData";
 import { hasLive } from "@/lib/backend/live";
 import { downloadCsv } from "@/lib/csv";
@@ -44,7 +45,7 @@ const PERIODS = [
 const ReportsPage = () => {
   usePageTitle("Relatórios");
   const [now] = useState(() => Date.now());
-  const [past] = useState(seedPastAlerts);
+  const alerts = useAlerts(now);
   const { farm } = useSettings();
   const allItems = useSiloItems(now);
   const { movements } = useStock();
@@ -74,13 +75,13 @@ const ReportsPage = () => {
           storedT: tonsAt(item.silo, item.settings),
           avg: temps?.avg,
           max: temps?.max,
-          alerts: alertCount(journal, past, range, item.silo.id),
-          aerationH: aerationHours(now, item.silo, range),
+          alerts: alertCount(alerts, range, item.silo.id),
+          aerationH: aerationHours(now, item.silo.id, journal, range),
           outT: movements.filter((m) => m.siloId === item.silo.id && m.type === "saida" && inRange(m.at, range)).reduce((s, m) => s + m.tons, 0),
           hot: temps !== undefined && temps.max > limitsFor(item.silo.grain).attention,
         };
       }),
-    [picked, now, range, journal, past, movements],
+    [picked, now, range, journal, alerts, movements],
   );
   // o silo que mais esquentou no mês é o número forte do resumo
   const hottestRow = rows.filter((r) => r.max !== undefined).sort((a, b) => (b.max ?? 0) - (a.max ?? 0))[0];

@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import Chip from "@/components/app/Chip";
 import MoreMenu, { type MenuItem } from "@/components/app/MoreMenu";
 import { KIND_TONE } from "@/components/home/Today";
+import { STATUS_TONE } from "@/components/shipping/shared";
 import { SOFT_HOVER } from "@/components/silo/ui";
 import { Button } from "@/components/ui/button";
 import type { CalEvent } from "@/data/farm";
@@ -13,7 +14,7 @@ import { fmtDay, todayKey } from "@/lib/dates";
 import { STATUS_LABEL } from "@/lib/logisticsStore";
 import { AGENDA_KIND_LABEL, type AgendaItem } from "@/lib/useAgenda";
 import { cn } from "@/lib/utils";
-import { LATE_TEXT, timeLabel, TONE_HEX } from "./shared";
+import { KIND_ICON, LATE_TEXT, timeLabel, TONE_TINT } from "./shared";
 
 interface Props {
   item: AgendaItem;
@@ -21,12 +22,13 @@ interface Props {
   quarantine?: boolean;
   onEdit: (event: CalEvent) => void;
   onDone: (event: CalEvent) => void;
-  /** coluna estreita (painel do dia): duas linhas curtas, ações pequenas */
+  /** coluna estreita (painel do dia): um tópico por item, com situação e botão sempre na mesma posição */
   compact?: boolean;
 }
 
 const AgendaRow = ({ item, quarantine, onEdit, onDone, compact }: Props) => {
   const tone = KIND_TONE[item.kind];
+  const Icon = KIND_ICON[item.kind];
   const late = !item.done && item.day < todayKey() && item.kind !== "expurgo";
   const event = item.event;
 
@@ -62,88 +64,89 @@ const AgendaRow = ({ item, quarantine, onEdit, onDone, compact }: Props) => {
       ]
     : [];
 
-  /** o botão principal de cada linha: carga → expedição; evento → Feito ou Reabrir */
-  const primary = (size: "h-6" | "h-8") => {
-    const small = size === "h-6";
-    const cls = cn(size, small && "px-2 text-xs");
+  /** o botão principal de cada linha, sempre da mesma largura: carga → expedição; evento → Feito ou Reabrir */
+  const primary = () => {
+    const cls = "h-8 w-28 px-2 text-xs";
     if (item.load)
       return (
         <Button asChild size="sm" variant="outline" className={cn(cls, SOFT_HOVER)}>
           <Link to={`/dashboard/shipping?carga=${item.load.id}`}>
-            <ArrowUpRight className={cn(small && "!size-3")} /> Ver na expedição
+            <ArrowUpRight /> Ver carga
           </Link>
         </Button>
       );
-    if (!event) return null;
+    if (!event) return <span aria-hidden className="w-28" />;
     if (item.done)
       return (
         <Button size="sm" variant="outline" className={cn(cls, SOFT_HOVER)} onClick={reopen}>
-          <RotateCcw className={cn(small && "!size-3")} /> Reabrir
+          <RotateCcw /> Reabrir
         </Button>
       );
     if (quarantine)
       return (
         <Button size="sm" variant="outline" className={cn(cls, SOFT_HOVER)} onClick={() => onEdit(event)}>
-          <Pencil className={cn(small && "!size-3")} /> Abrir
+          <Pencil /> Abrir
         </Button>
       );
     return (
       <Button size="sm" className={cls} onClick={() => onDone(event)}>
-        <Check className={cn(small && "!size-3")} /> Feito
+        <Check /> Feito
       </Button>
     );
   };
+  const chip = (
+    <Chip tone={item.load ? STATUS_TONE[item.load.status] : tone} icon={item.done ? Check : undefined} className="w-[6.75rem] shrink-0 justify-center py-1">
+      {chipText}
+    </Chip>
+  );
+  const tile = (
+    <span aria-hidden className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-md", TONE_TINT[tone])}>
+      <Icon className="h-4 w-4" />
+    </span>
+  );
+  /** o lugar do menu existe mesmo sem menu, para os botões não saírem do prumo */
+  const menu = event ? <MoreMenu title={event.title} items={menuItems} /> : <span aria-hidden className="w-8" />;
 
   if (compact) {
     return (
-      <li className={cn("flex gap-2 py-1.5 pl-2 pr-3", item.done && "opacity-60")}>
-        <span aria-hidden className="mt-0.5 w-1 shrink-0 self-stretch rounded-full" style={{ backgroundColor: TONE_HEX[tone] }} />
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <span className={cn("w-12 shrink-0 text-xs tabular-nums", late ? cn("font-semibold", LATE_TEXT) : "text-muted-foreground")}>{when}</span>
-            <p className={cn("min-w-0 flex-1 truncate text-sm font-medium", item.done && "line-through")} title={`${title} · ${item.siloLabel}`}>
-              {title}
+      <li className={cn("grid grid-cols-[2.25rem_minmax(0,1fr)] gap-x-2.5 gap-y-2 px-3 py-2.5", item.done && "opacity-60")}>
+        {tile}
+        <div className="flex min-w-0 items-start gap-2">
+          <div className="min-w-0 flex-1">
+            <p className={cn("text-sm font-semibold leading-snug", item.done && "line-through")}>{title}</p>
+            <p className="text-xs leading-snug text-muted-foreground">
+              <span className={cn("tabular-nums", late ? cn("font-semibold", LATE_TEXT) : "font-medium text-foreground")}>{when}</span> · {item.siloLabel}
             </p>
-            <Chip tone={tone} icon={item.done ? Check : undefined} className="shrink-0">
-              {chipText}
-            </Chip>
+            {sub && <p className="mt-0.5 line-clamp-2 text-xs leading-snug text-muted-foreground">{sub}</p>}
           </div>
-          <div className="mt-0.5 flex items-center gap-2 pl-14">
-            <p className="min-w-0 flex-1 truncate text-xs text-muted-foreground" title={sub}>
-              {item.siloLabel}
-              {sub && ` · ${sub}`}
-            </p>
-            <span className="flex shrink-0 items-center gap-1">
-              {primary("h-6")}
-              {event && <MoreMenu title={event.title} className="h-6 w-6" items={menuItems} />}
-            </span>
-          </div>
+          {event && <MoreMenu title={event.title} items={menuItems} />}
+        </div>
+        <div className="col-start-2 flex items-center justify-between gap-2">
+          {chip}
+          {primary()}
         </div>
       </li>
     );
   }
 
   return (
-    <li className={cn("flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2", item.done && "opacity-60")}>
-      <span aria-hidden className="h-8 w-1 shrink-0 rounded-full" style={{ backgroundColor: TONE_HEX[tone] }} />
-      <span className={cn("w-14 shrink-0 text-xs tabular-nums", late ? cn("font-semibold", LATE_TEXT) : "text-muted-foreground")}>{when}</span>
-      <div className="min-w-0 flex-1 basis-40">
-        <p className={cn("truncate text-sm font-medium", item.done && "line-through")}>
-          {title}
-          <span className="font-normal text-muted-foreground"> · {item.siloLabel}</span>
+    <li className={cn("grid grid-cols-[2.25rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-3 py-2 sm:grid-cols-[2.25rem_4rem_minmax(0,1fr)_6.75rem_auto]", item.done && "opacity-60")}>
+      {tile}
+      <span className={cn("text-xs font-medium tabular-nums max-sm:hidden", late ? cn("font-semibold", LATE_TEXT) : "text-foreground")}>{when}</span>
+      <div className="min-w-0">
+        <p className={cn("truncate text-sm font-semibold max-sm:whitespace-normal", item.done && "line-through")}>{title}</p>
+        <p className="truncate text-xs text-muted-foreground max-sm:whitespace-normal" title={sub}>
+          <span className={cn("sm:hidden", late ? cn("font-semibold", LATE_TEXT) : "font-medium text-foreground")}>{when} · </span>
+          {item.siloLabel}
+          {sub && ` · ${sub}`}
         </p>
-        {sub && (
-          <p className="truncate text-xs text-muted-foreground" title={sub}>
-            {sub}
-          </p>
-        )}
       </div>
-      <Chip tone={tone} icon={item.done ? Check : undefined}>
-        {chipText}
-      </Chip>
-      <div className="flex items-center gap-1.5 border-l-2 border-primary/35 pl-2">
-        {primary("h-8")}
-        {event && <MoreMenu title={event.title} items={menuItems} />}
+      <div className="flex items-center justify-between gap-2 max-sm:col-start-2 sm:contents">
+        {chip}
+        <div className="flex items-center gap-1.5 sm:border-l-2 sm:border-primary/35 sm:pl-3">
+          {primary()}
+          {menu}
+        </div>
       </div>
     </li>
   );

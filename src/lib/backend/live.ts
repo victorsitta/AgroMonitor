@@ -9,6 +9,8 @@
 export interface LiveSample {
   at: number;
   temp: number;
+  moisture?: number;
+  co2?: number;
 }
 
 export interface LivePoint {
@@ -34,6 +36,8 @@ export interface LiveData {
   points: Record<string, LivePoint>;
   /** chave: siloId */
   air: Record<string, LiveAir>;
+  /** o ar dos últimos dias, do mais antigo ao mais novo; chave: siloId (chega logo depois da primeira leitura) */
+  airHistory?: Record<string, LiveAir[]>;
   /** quando o banco foi lido pela última vez */
   fetchedAt: number;
 }
@@ -52,6 +56,9 @@ export function livePoint(siloId: string, cableIndex: number, pointIndex: number
 export function liveAir(siloId: string): LiveAir | undefined {
   return data?.air[siloId];
 }
+
+/** o ar medido nos últimos dias */
+export const liveAirHistory = (siloId: string): LiveAir[] => data?.airHistory?.[siloId] ?? [];
 
 /** há leituras reais carregadas? */
 export const hasLive = () => data !== undefined;

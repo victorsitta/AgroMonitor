@@ -68,7 +68,7 @@ const SiloStockTable = ({ rows, lots, now, onRegister, onShowMovements }: Props)
   );
   const registerButton = (siloId: string, name: string) => (
     <Button variant="outline" size="sm" className={cn("h-7 shrink-0 px-2 text-xs", SOFT_HOVER)} onClick={() => onRegister(siloId)} aria-label={`Registrar movimento no ${name}`}>
-      <Plus className="h-3.5 w-3.5" aria-hidden /> Registrar
+      <Plus className="h-3.5 w-3.5" aria-hidden /> <span className="max-sm:hidden">Registrar</span>
     </Button>
   );
 

@@ -25,7 +25,7 @@ interface Props {
 }
 
 /** colunas separadas por linha fina, linhas por linha mais forte */
-export const GRID_TABLE = "[&_td]:border-r [&_td]:border-primary/15 [&_td:last-child]:border-r-0 [&_th]:border-r [&_th]:border-primary/15 [&_th:last-child]:border-r-0 [&_tbody_tr]:border-primary/25";
+const GRID_TABLE = "[&_td]:border-r [&_td]:border-primary/15 [&_td:last-child]:border-r-0 [&_th]:border-r [&_th]:border-primary/15 [&_th:last-child]:border-r-0 [&_tbody_tr]:border-primary/25";
 
 const LoadsTable = ({ loads, drivers, contracts, highlightId, onEdit, onShowRoute }: Props) => {
   const rows = useMemo(() => [...loads].sort(byDayDesc), [loads]);

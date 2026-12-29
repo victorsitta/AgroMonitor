@@ -58,6 +58,16 @@ export interface HistoryRow {
   /** [[epoch_ms, temp], …] do mais antigo ao mais novo */
   samples: [number, number][] | null;
 }
+export interface GasRow {
+  point_id: string;
+  /** [[epoch_ms, umidade, co2], …] nos mesmos blocos do histórico de temperatura */
+  samples: [number, number | null, number | null][] | null;
+}
+export interface AirHistoryRow {
+  silo_code: string;
+  /** [[epoch_ms, co2, temp_dentro, umidade_dentro, temp_fora], …] */
+  samples: [number, number | null, number | null, number | null, number | null][] | null;
+}
 export interface AirRow {
   silo_code: string;
   at: string;
@@ -121,6 +131,8 @@ export interface BuildInput {
   last: LastReadingRow[];
   history: HistoryRow[];
   air: AirRow[];
+  gas?: GasRow[];
+  airHistory?: AirHistoryRow[];
   knownIds: readonly string[];
   fetchedAt: number;
 }
@@ -130,6 +142,8 @@ export function buildLiveData(input: BuildInput): LiveData {
   const address = indexPoints(input.silos, input.cables, input.points, input.knownIds);
   const history = new Map(input.history.map((h) => [h.point_id, h.samples ?? []]));
 
+  const gas = new Map((input.gas ?? []).map((g) => [g.point_id, new Map((g.samples ?? []).map((s) => [Number(s[0]), s]))]));
+
   const points: Record<string, LivePoint> = {};
   for (const r of input.last) {
     const a = address[r.point_id];
@@ -137,7 +151,10 @@ export function buildLiveData(input: BuildInput): LiveData {
     const at = Date.parse(r.at);
     if (!Number.isFinite(at)) continue;
     const samples: LiveSample[] = (history.get(r.point_id) ?? [])
-      .map(([t, temp]) => ({ at: Number(t), temp: Number(temp) }))
+      .map(([t, temp]) => {
+        const g = gas.get(r.point_id)?.get(Number(t));
+        return { at: Number(t), temp: Number(temp), moisture: num(g?.[1]), co2: num(g?.[2]) };
+      })
       .filter((s) => Number.isFinite(s.at) && Number.isFinite(s.temp))
       .sort((x, y) => x.at - y.at);
     points[pointKey(a.siloId, a.cableIndex, a.pointIndex)] = {
@@ -161,7 +178,14 @@ export function buildLiveData(input: BuildInput): LiveData {
     air[mapSiloId(row.silo_code, input.knownIds)] = { at, co2, tempIn, humidityIn, tempOut };
   }
 
-  return { points, air, fetchedAt: input.fetchedAt };
+  const airHistory: Record<string, LiveAir[]> = {};
+  for (const row of input.airHistory ?? []) {
+    airHistory[mapSiloId(row.silo_code, input.knownIds)] = (row.samples ?? []).flatMap(([at, co2, tempIn, humidityIn, tempOut]) =>
+      co2 === null || tempIn === null || humidityIn === null || tempOut === null ? [] : [{ at: Number(at), co2: Number(co2), tempIn: Number(tempIn), humidityIn: Number(humidityIn), tempOut: Number(tempOut) }],
+    );
+  }
+
+  return { points, air, airHistory, fetchedAt: input.fetchedAt };
 }
 
 /* ---------- a lista de silos vem do banco ---------- */
@@ -221,6 +245,8 @@ function ensureSiloDocs(list: Silo[]) {
 let timer: ReturnType<typeof setInterval> | undefined;
 let farm: string | undefined;
 let historyCache: { at: number; rows: HistoryRow[] } | undefined;
+/** ar e gases do passado: vêm depois da primeira tela, para não atrasar a abertura */
+let extrasCache: { gas: GasRow[]; air: AirHistoryRow[] } | undefined;
 let inFlight = false;
 
 async function fetchRows<T>(promise: PromiseLike<{ data: unknown; error: { message: string } | null }>): Promise<T[]> {
@@ -237,43 +263,56 @@ export async function refreshReadings(): Promise<boolean> {
   try {
     const silos = await fetchRows<DbSiloFull>(supabase.from("silos").select("id, code, name, grain, capacity_t, height_m, diameter_m").eq("farm_id", farmId));
     const siloIds = silos.map((s) => s.id);
+    const now = Date.now();
+    const staleHistory = !historyCache || now - historyCache.at > HISTORY_EVERY_MS;
     const none = Promise.resolve([]);
-    const [cables, points, last, air] = await Promise.all([
+    const [cables, points, last, air, history] = await Promise.all([
       siloIds.length ? fetchRows<DbCable>(supabase.from("cables").select("id, silo_id, position").in("silo_id", siloIds)) : (none as Promise<DbCable[]>),
       siloIds.length ? fetchRows<DbPoint>(supabase.from("points").select("id, silo_id, cable_id, height_m").in("silo_id", siloIds)) : (none as Promise<DbPoint[]>),
       fetchRows<LastReadingRow>(supabase.rpc("last_readings", { p_farm: farmId })),
       fetchRows<AirRow>(supabase.rpc("last_air", { p_farm: farmId })),
+      staleHistory ? fetchRows<HistoryRow>(supabase.rpc("readings_history", { p_farm: farmId, p_days: HISTORY_DAYS, p_step_hours: HISTORY_STEP_HOURS })) : undefined,
+      docsReady,
     ]);
     if (farm !== farmId) return false;
-
-    const now = Date.now();
-    if (!historyCache || now - historyCache.at > HISTORY_EVERY_MS) {
-      const rows = await fetchRows<HistoryRow>(supabase.rpc("readings_history", { p_farm: farmId, p_days: HISTORY_DAYS, p_step_hours: HISTORY_STEP_HOURS }));
-      historyCache = { at: now, rows };
-    }
-    if (farm !== farmId) return false;
+    if (history) historyCache = { at: now, rows: history };
 
     const knownIds = currentSilos.map((s) => s.id);
     // a lista de silos da tela passa a ser a do banco (e fica assim enquanto estiver ao vivo)
     dbSilos = dbSiloList(silos, cables, knownIds);
     enforceDbSilos();
     ensureSiloDocs(dbSilos);
-    setLive(buildLiveData({ silos, cables, points, last, history: historyCache.rows, air, knownIds, fetchedAt: now }));
+    const show = () => setLive(buildLiveData({ silos, cables, points, last, history: historyCache?.rows ?? [], air, gas: extrasCache?.gas, airHistory: extrasCache?.air, knownIds, fetchedAt: now }));
+    show();
     setBackendStatus({ lastSyncAt: now, error: undefined });
+    if (staleHistory) {
+      // banco sem o 09_historico.sql: os gráficos do ar dizem que não há histórico, o resto segue igual
+      const [gas, airHistory] = await Promise.all([
+        fetchRows<GasRow>(supabase.rpc("gas_history", { p_farm: farmId, p_days: HISTORY_DAYS, p_step_hours: HISTORY_STEP_HOURS })).catch(() => []),
+        fetchRows<AirHistoryRow>(supabase.rpc("air_history", { p_farm: farmId, p_days: HISTORY_DAYS })).catch(() => []),
+      ]);
+      if (farm !== farmId) return false;
+      extrasCache = { gas, air: airHistory };
+      show();
+    }
     return true;
   } catch (e) {
-    setLive(undefined);
-    setBackendStatus({ error: friendlyError(e, "Não deu para ler as leituras do banco.") });
+    // fica na tela a última leitura boa (com a hora dela); nunca volta para números de exemplo
+    if (farm === farmId) setBackendStatus({ error: friendlyError(e, "Não deu para ler as leituras do banco.") });
     return false;
   } finally {
     inFlight = false;
   }
 }
 
+/** os documentos da fazenda já chegaram? as leituras vêm em paralelo, mas só entram na tela depois deles */
+let docsReady: Promise<unknown> | undefined;
+
 /** começa a buscar as leituras da fazenda: agora e a cada minuto */
-export function startReadings(farmId: string) {
+export function startReadings(farmId: string, ready?: Promise<unknown>) {
   stopReadings();
   farm = farmId;
+  docsReady = ready;
   void refreshReadings();
   timer = setInterval(() => void refreshReadings(), READINGS_EVERY_MS);
 }
@@ -284,6 +323,8 @@ export function stopReadings() {
   timer = undefined;
   farm = undefined;
   historyCache = undefined;
+  extrasCache = undefined;
+  docsReady = undefined;
   dbSilos = undefined;
   setLive(undefined);
 }

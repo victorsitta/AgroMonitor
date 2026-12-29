@@ -7,7 +7,8 @@
  *
  * Datas: os seeds contam a partir de "hoje". Aqui cada dia ("2026-12-29") vira o marcador
  * "__DIA+3__" e cada instante em ms vira "__MS-93600000__"; a função SQL `seed_relative` troca os
- * marcadores por datas relativas a now() na hora de rodar. Por isso o arquivo não envelhece: rode
+ * marcadores por datas relativas a now() na hora de rodar. Dias passados guardam a hora do relógio
+ * ("__HD-3+72000__" = três dias atrás às 20:00), para uma aeração da noite continuar sendo à noite. Por isso o arquivo não envelhece: rode
  * de novo no banco quando quiser "rejuvenescer" a demonstração. Só os textos ficam fixos.
  *
  * Importante: os stores só podem ser importados DEPOIS de `setStoresLive(false)`, senão (com o
@@ -40,6 +41,7 @@ await import("@/lib/stockStore");
 await import("@/lib/logisticsStore");
 await import("@/lib/calendarStore");
 await import("@/lib/journal");
+const { pastAlertStore } = await import("@/lib/pastAlerts");
 await import("@/lib/equipmentStore");
 const { seedDriverData } = await import("@/lib/driverStore");
 const { logisticsStore } = await import("@/lib/logisticsStore");
@@ -50,7 +52,19 @@ const { summarize, LINK_DAYS } = await import("@/lib/backend/driver");
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const isEpochMs = (n: number) => Number.isInteger(n) && n > 1e12 && n < 1e13;
 const dayMarker = (day: string) => `__DIA${fmtSigned(daysBetween(today, day))}__`;
-const msMarker = (ms: number) => `__MS${fmtSigned(Math.round((ms - nowRef) / 1000) * 1000)}__`;
+const midnight = new Date(nowRef);
+midnight.setHours(0, 0, 0, 0);
+/** dia (a partir de hoje) e segundos desde a meia-noite de um instante de dias passados; hoje conta a partir de agora */
+function dayClock(ms: number): { days: number; secs: number } | undefined {
+  if (ms >= midnight.getTime()) return undefined;
+  const d = new Date(ms);
+  d.setHours(0, 0, 0, 0);
+  return { days: Math.round((d.getTime() - midnight.getTime()) / 86_400_000), secs: Math.round((ms - d.getTime()) / 1000) };
+}
+const msMarker = (ms: number) => {
+  const past = dayClock(ms);
+  return past ? `__HD${fmtSigned(past.days)}+${past.secs}__` : `__MS${fmtSigned(Math.round((ms - nowRef) / 1000) * 1000)}__`;
+};
 const fmtSigned = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
 
 /** troca dias e instantes por marcadores, em qualquer profundidade */
@@ -72,7 +86,11 @@ const sqlJson = (value: unknown) => {
   return `public.seed_relative($j$${text}$j$::jsonb)`;
 };
 /** instante relativo a now(), em SQL */
-const sqlAt = (ms: number) => `v_base + make_interval(secs => ${Math.round((ms - nowRef) / 1000)})`;
+const sqlAt = (ms: number) => {
+  const past = dayClock(ms);
+  if (past) return `(date_trunc('day', v_base at time zone 'America/Sao_Paulo') + make_interval(days => ${past.days}, secs => ${past.secs})) at time zone 'America/Sao_Paulo'`;
+  return `v_base + make_interval(secs => ${Math.round((ms - nowRef) / 1000)})`;
+};
 const sqlNum = (n: number | undefined) => (n === undefined || n === null ? "null" : String(n));
 
 const out: string[] = [];
@@ -122,6 +140,10 @@ w(
   `    m := regexp_match(s, '^__MS([+-]\\d+)__$');`,
   `    if m is not null then`,
   `      return to_jsonb((extract(epoch from base) * 1000)::bigint + m[1]::bigint);`,
+  `    end if;`,
+  `    m := regexp_match(s, '^__HD([+-]\\d+)\\+(\\d+)__$');`,
+  `    if m is not null then`,
+  `      return to_jsonb((extract(epoch from (date_trunc('day', base at time zone 'America/Sao_Paulo') + make_interval(days => m[1]::int, secs => m[2]::int)) at time zone 'America/Sao_Paulo') * 1000)::bigint);`,
   `    end if;`,
   `  end if;`,
   `  return j;`,
@@ -204,8 +226,9 @@ const common = { farmName: FARM_NAME, appUrl: "https://agromonitor.com.br" };
 const yesterday7 = new Date(nowRef);
 yesterday7.setDate(yesterday7.getDate() - 1);
 yesterday7.setHours(7, 0, 0, 0);
-const delivered = loads.find((l) => l.id === "C-1045");
-const contracts = logisticsStore.get().contracts;
+const { contracts, drivers } = logisticsStore.get();
+const siloLabel = (id: string) => `Silo ${id.slice(-1).toUpperCase()}`;
+const GRAIN: Record<string, string> = { "silo-a": "Feijão", "silo-b": "Trigo", "silo-c": "Milho", "silo-d": "Café", "silo-e": "Soja", "silo-f": "Arroz" };
 const emails: { template: EmailTemplate; to: string; at: number; data: EmailDataMap[EmailTemplate] }[] = [
   {
     template: "aviso-alerta",
@@ -218,7 +241,7 @@ const emails: { template: EmailTemplate; to: string; at: number; data: EmailData
       grain: "Café",
       level: "atencao",
       title: "Grão esquentando",
-      detail: "28,6 °C no cabo Centro, a 7 m, +3,4 °C em 6 dias.",
+      detail: "28,6 °C no cabo Centro, a 3 m, +3,4 °C em 6 dias.",
       steps: ["Acompanhe este ponto nas próximas 24 h", "Ligue a aeração se o ar de fora estiver mais frio que o grão"],
       at: "há 5 dias",
     },
@@ -229,25 +252,33 @@ const emails: { template: EmailTemplate; to: string; at: number; data: EmailData
     at: nowRef - 72 * HOUR,
     data: { ...common, invitedBy: DEMO_EMAIL, role: "Funcionário", roleHint: "Vê e mexe em tudo, menos na equipe", email: "carlos.mendes@fazenda.com.br" },
   },
-  ...(delivered && delivered.ticket
-    ? [
-        {
-          template: "carga-entregue" as const,
-          to: DEMO_EMAIL,
-          at: delivered.updatedAt,
-          data: {
-            ...common,
-            loadId: delivered.id,
-            driver: "Ana Paula Ramos",
-            buyer: contracts.find((c) => c.id === delivered.contractId)?.buyer ?? "destino",
-            siloName: "Silo E",
-            tons: Math.round((delivered.ticket.grossKg - delivered.ticket.tareKg) / 10) / 100,
-            ticket: delivered.ticket.number,
-            at: "anteontem às 17:00",
-          },
-        },
-      ]
-    : []),
+  // um e-mail por carga entregue e por aviso que abriu nos últimos 30 dias
+  ...loads
+    .filter((l) => l.status === "entregue" && l.ticket && l.updatedAt > nowRef - 30 * 24 * HOUR)
+    .map((l) => ({
+      template: "carga-entregue" as const,
+      to: DEMO_EMAIL,
+      at: l.updatedAt,
+      data: {
+        ...common,
+        loadId: l.id,
+        driver: drivers.find((d) => d.id === l.driverId)?.name ?? "Motorista",
+        buyer: contracts.find((c) => c.id === l.contractId)?.buyer ?? "destino",
+        siloName: siloLabel(l.siloId),
+        tons: Math.round((l.ticket!.grossKg - l.ticket!.tareKg) / 10) / 100,
+        ticket: l.ticket!.number,
+        at: new Date(l.updatedAt).toLocaleString("pt-BR"),
+      },
+    })),
+  ...pastAlertStore
+    .get()
+    .filter((p) => p.openedAt > nowRef - 30 * 24 * HOUR)
+    .map((p) => ({
+      template: "aviso-alerta" as const,
+      to: DEMO_EMAIL,
+      at: p.openedAt,
+      data: { ...common, siloId: p.siloId, siloName: siloLabel(p.siloId), grain: GRAIN[p.siloId], level: p.level, title: p.title, detail: p.detail, steps: [], at: new Date(p.openedAt).toLocaleString("pt-BR") },
+    })),
   {
     template: "resumo-diario",
     to: DEMO_EMAIL,
@@ -273,8 +304,23 @@ const emails: { template: EmailTemplate; to: string; at: number; data: EmailData
 ];
 
 w(``, `  -- ---------- e-mails de exemplo (marcados com provider_id = 'exemplo' para poder rodar de novo) ----------`, `  delete from public.email_log where farm_id = v_farm and provider_id = 'exemplo';`);
+emails.sort((a, b) => a.at - b.at);
 for (const m of emails) {
   const { subject } = renderEmail(m.template, m.data as never);
+  // o resumo leva a data no assunto: vira um laço de 7 dias, com a data montada na hora de rodar
+  if (m.template === "resumo-diario") {
+    const [before, after] = subject.split((m.data as EmailDataMap["resumo-diario"]).date);
+    if (after === undefined) throw new Error("o assunto do resumo diário não tem mais a data");
+    w(
+      `  insert into public.email_log (farm_id, to_email, template, subject, status, provider_id, created_at)`,
+      `  select v_farm, ${sqlText(m.to)}, 'resumo-diario',`,
+      `         ${sqlText(before)} || (array['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'])[extract(dow from d)::int + 1] || ', ' || extract(day from d)::int || ' de '`,
+      `           || (array['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'])[extract(month from d)::int] || ${sqlText(after)},`,
+      `         'simulado', 'exemplo', (d + interval '7 hours') at time zone 'America/Sao_Paulo'`,
+      `    from (select date_trunc('day', v_base at time zone 'America/Sao_Paulo') - make_interval(days => n) as d from generate_series(1, 7) n) dias;`,
+    );
+    continue;
+  }
   w(
     `  insert into public.email_log (farm_id, to_email, template, subject, status, provider_id, created_at)`,
     `  values (v_farm, ${sqlText(m.to)}, ${sqlText(m.template)}, ${sqlText(subject)}, 'simulado', 'exemplo', ${sqlAt(m.at)});`,
@@ -284,6 +330,11 @@ w(
   `  -- o aviso do Silo D já foi avisado por e-mail: o relógio (notify) não manda de novo no mesmo nível`,
   `  insert into public.alert_notices (farm_id, key, level, notified_at) values (v_farm, 'silo-d/geral', 'atencao', ${sqlAt(nowRef - 120 * HOUR)})`,
   `  on conflict (farm_id, key) do update set level = excluded.level, notified_at = excluded.notified_at;`,
+  ``,
+  `  -- 30 dias de leituras combinando com os avisos (a função mora no 06_simulacao.sql, que roda depois na primeira vez)`,
+  `  if to_regprocedure('public.seed_demo_history(uuid)') is not null then`,
+  `    perform public.seed_demo_history(v_farm);`,
+  `  end if;`,
   ``,
   `  return v_farm;`,
   `end $fn$;`,

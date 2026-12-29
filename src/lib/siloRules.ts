@@ -186,6 +186,13 @@ export interface Advice {
 function describeMuted(e: Evaluation): Advice {
   const [first] = e.muted;
   const many = e.muted.length > 1;
+  if (first.ageMin > NEVER_AGE_MIN) {
+    return {
+      title: e.measuring ? "Sensor ainda sem leitura" : "Silo ainda sem leitura",
+      detail: e.measuring ? `O cabo ${first.cableLabel}, a ${first.height} m, ainda não mandou nenhuma leitura${many ? ", e outros pontos também" : ""}.` : "A central ainda não mandou nenhuma leitura deste silo.",
+      steps: e.measuring ? ["Chame o suporte: os outros sensores estão enviando"] : ["Veja se a central está ligada", "Confira a chave do silo em Configurações, na aba Conexão"],
+    };
+  }
   return {
     title: many ? `${e.muted.length} sensores pararam de enviar` : "Um sensor parou de enviar",
     detail: `Sem leitura no cabo ${first.cableLabel}, a ${first.height} m, há ${Math.round(first.ageMin / 60)} h${many ? ", e em outros pontos" : ""}.`,
@@ -196,6 +203,9 @@ function describeMuted(e: Evaluation): Advice {
     ],
   };
 }
+
+/** sem leitura há mais que isso (10 anos) é ponto que nunca mandou nada */
+export const NEVER_AGE_MIN = 10 * 365 * 1440;
 
 /** o motivo da situação e o que fazer, em linguagem de produtor */
 export function describe(e: Evaluation, state: SiloState): Advice {

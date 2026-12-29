@@ -3,7 +3,7 @@
  * Quando o banco for ligado, só este arquivo muda: a tela lê estes tipos.
  */
 
-import { hasLive, liveAir, livePoint, subscribeLive } from "@/lib/backend/live";
+import { hasLive, liveAir, liveAirHistory, livePoint, subscribeLive } from "@/lib/backend/live";
 import { safeMoisture } from "./grains";
 
 export type SiloState = "vazio" | "movimentando" | "armazenando" | "expurgo" | "manutencao";
@@ -99,16 +99,15 @@ interface Recipe {
   mute?: [number, number];
   /** sensor de umidade com leitura fora da faixa (marca 0 %) */
   wetFault?: [number, number];
-  aeratedDaysAgo?: number;
 }
 
 const RECIPES: Record<string, Recipe> = {
-  "silo-a": { name: "Silo A", grain: "Feijão", capacityT: 500, height: 12, diameter: 8, level: 11, cables: 3, peak: 24.5, hot: [1, 3], rise: 0.3, riseDays: 7, co2: 470, co2Rise: 0, aeratedDaysAgo: 3 },
-  "silo-b": { name: "Silo B", grain: "Trigo", capacityT: 1000, height: 16, diameter: 10, level: 13, cables: 5, peak: 22.8, hot: [2, 5], rise: 0.2, riseDays: 7, co2: 450, co2Rise: 0, wetFault: [4, 2], aeratedDaysAgo: 6 },
-  "silo-c": { name: "Silo C", grain: "Milho", capacityT: 800, height: 14, diameter: 10, level: 10.5, cables: 5, peak: 26.3, hot: [3, 3], rise: 0.9, riseDays: 8, co2: 540, co2Rise: 90, mute: [0, 1], aeratedDaysAgo: 15 },
+  "silo-a": { name: "Silo A", grain: "Feijão", capacityT: 500, height: 12, diameter: 8, level: 11, cables: 3, peak: 24.5, hot: [1, 3], rise: 0.3, riseDays: 7, co2: 470, co2Rise: 0 },
+  "silo-b": { name: "Silo B", grain: "Trigo", capacityT: 1000, height: 16, diameter: 10, level: 13, cables: 5, peak: 22.8, hot: [2, 5], rise: 0.2, riseDays: 7, co2: 450, co2Rise: 0, wetFault: [4, 2] },
+  "silo-c": { name: "Silo C", grain: "Milho", capacityT: 800, height: 14, diameter: 10, level: 10.5, cables: 5, peak: 26.3, hot: [3, 3], rise: 0.9, riseDays: 8, co2: 540, co2Rise: 90, mute: [0, 1] },
   "silo-d": { name: "Silo D", grain: "Café", capacityT: 300, height: 10, diameter: 7, level: 6, cables: 3, peak: 32.1, hot: [1, 1], rise: 6.8, riseDays: 6, co2: 520, co2Rise: 430 },
-  "silo-e": { name: "Silo E", grain: "Soja", capacityT: 1200, height: 18, diameter: 12, level: 14.5, cables: 5, peak: 23.1, hot: [2, 4], rise: 0.2, riseDays: 7, co2: 460, co2Rise: 0, aeratedDaysAgo: 9 },
-  "silo-f": { name: "Silo F", grain: "Arroz", capacityT: 400, height: 12, diameter: 8, level: 10, cables: 3, peak: 25.0, hot: [0, 4], rise: 0.4, riseDays: 7, co2: 500, co2Rise: 0, aeratedDaysAgo: 11 },
+  "silo-e": { name: "Silo E", grain: "Soja", capacityT: 1200, height: 18, diameter: 12, level: 14.5, cables: 5, peak: 23.1, hot: [2, 4], rise: 0.2, riseDays: 7, co2: 460, co2Rise: 0 },
+  "silo-f": { name: "Silo F", grain: "Arroz", capacityT: 400, height: 12, diameter: 8, level: 10, cables: 3, peak: 25.0, hot: [0, 4], rise: 0.4, riseDays: 7, co2: 500, co2Rise: 0 },
 };
 
 /** nome e posição dos cabos, na ordem em que aparecem no corte do silo */
@@ -280,18 +279,22 @@ export function co2At(silo: Silo, cable: number, point: number, hoursAgo = 0) {
 /** minutos desde a última leitura da central */
 export const LAST_AGE_MIN = 12;
 
+/** o "quando" de um ponto que ainda não mandou nenhuma leitura */
+export const NEVER_AT = 0;
+
 /** leitura real do ponto, se o banco já entregou; `undefined` manda usar o exemplo */
 function liveReading(silo: Silo, cable: number, point: number, hoursAgo: number): Reading | undefined {
   if (!hasLive()) return undefined;
   const lp = livePoint(silo.id, cable, point);
-  if (!lp) return undefined;
+  // com o banco ligado, ponto sem leitura é ponto sem leitura: nunca cai no exemplo
+  if (!lp) return { at: NEVER_AT, value: 0, temp: 0 };
   if (hoursAgo <= 0) return { at: lp.at, value: lp.temp, temp: lp.temp, moisture: lp.moisture, co2: lp.co2 };
   const target = lp.at - hoursAgo * HOUR;
   // a amostra do histórico mais perto do instante pedido
   let best = lp.history[0];
   for (const sample of lp.history) if (Math.abs(sample.at - target) < Math.abs((best?.at ?? Infinity) - target)) best = sample;
   if (!best) return { at: target, value: lp.temp, temp: lp.temp };
-  return { at: best.at, value: best.temp, temp: best.temp };
+  return { at: best.at, value: best.temp, temp: best.temp, moisture: best.moisture, co2: best.co2 };
 }
 
 export function lastReadingAt(now: number, silo: Silo, cable: number, point: number) {
@@ -311,8 +314,29 @@ export function pointReading(now: number, silo: Silo, cable: number, point: numb
   return { at: last - hoursAgo * HOUR, value: temp, temp, moisture: moistureAt(silo, cable, point, hoursAgo), co2: co2At(silo, cable, point, hoursAgo) };
 }
 
+/** a leitura do ponto naquela hora, ou `undefined` se ninguém mediu perto dela (para gráficos e relatórios) */
+export function measuredReading(now: number, silo: Silo, cable: number, point: number, hoursAgo = 0): Reading | undefined {
+  const reading = pointReading(now, silo, cable, point, hoursAgo);
+  if (reading.at === NEVER_AT) return undefined;
+  const wanted = lastReadingAt(now, silo, cable, point) - hoursAgo * HOUR;
+  return Math.abs(reading.at - wanted) > 12 * HOUR ? undefined : reading;
+}
+
 /** o valor de uma medida numa leitura */
 export const measureOf = (reading: Reading, measure: Measure): number | undefined => (measure === "temp" ? reading.temp : measure === "moisture" ? reading.moisture : reading.co2);
+
+export type MeasuredAir = Omit<AirSample, "humOut"> & { humOut?: number };
+
+/** o ar que a central mediu naquela hora: com o banco ligado só o que está nele; sem banco, o exemplo */
+export function measuredAir(now: number, silo: Silo, hoursAgo: number): MeasuredAir | undefined {
+  if (!hasLive()) return airSample(now, silo, hoursAgo);
+  const target = now - hoursAgo * HOUR;
+  const last = liveAir(silo.id);
+  let best = last;
+  for (const s of liveAirHistory(silo.id)) if (Math.abs(s.at - target) < Math.abs((best?.at ?? Infinity) - target)) best = s;
+  if (!best || (hoursAgo > 0 && Math.abs(best.at - target) > 6 * HOUR)) return undefined;
+  return { at: best.at, co2: best.co2, tempIn: best.tempIn, tempOut: best.tempOut, humIn: best.humidityIn };
+}
 
 /** ar medido no silo; `hoursAgo` negativo é estimativa para as próximas horas */
 export function airSample(now: number, silo: Silo, hoursAgo: number): AirSample {
@@ -335,21 +359,4 @@ export function airSample(now: number, silo: Silo, hoursAgo: number): AirSample 
   const live = hoursAgo === 0 && hasLive() ? liveAir(silo.id) : undefined;
   if (!live) return example;
   return { at: live.at, co2: live.co2, tempIn: live.tempIn, tempOut: live.tempOut, humIn: live.humidityIn, humOut: example.humOut };
-}
-
-/** corridas de aeração dos últimos 60 dias, da mais nova para a mais velha (começam à noite, de 4 a 10 h) */
-export function aerations(now: number, silo: Silo): Aeration[] {
-  const r = recipeFor(silo);
-  if (r.aeratedDaysAgo === undefined) return [];
-  const seed = silo.id.charCodeAt(silo.id.length - 1);
-  const runs: Aeration[] = [];
-  let daysAgo = r.aeratedDaysAgo;
-  for (let i = 0; daysAgo < 60 && i < 8; i++) {
-    const start = new Date(now - daysAgo * 24 * HOUR);
-    start.setHours(20 + ((seed + i) % 3), 0, 0, 0);
-    const hours = 4 + ((seed * 7 + i * 3) % 7);
-    runs.push({ from: start.getTime(), to: start.getTime() + hours * HOUR });
-    daysAgo += 5 + ((seed + i * 5) % 6);
-  }
-  return runs;
 }

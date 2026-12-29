@@ -1,4 +1,4 @@
--- PASSO 5 de 7 · copiado de supabase/02_dados_de_exemplo.sql por scripts/colar.mjs em 2026-12-29. Edite o original.
+-- PASSO 5 de 8 · copiado de supabase/02_dados_de_exemplo.sql por scripts/colar.mjs em 2026-12-29. Edite o original.
 
 -- Dados de exemplo (a "Fazenda Santa Luzia"). No banco local vira o seed: `npm run db:start` ou
 -- `npm run db:reset` já rodam isto depois do esquema. Na nuvem, rode no SQL Editor DEPOIS do 01_schema.sql.

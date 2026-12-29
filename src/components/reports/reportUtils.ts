@@ -1,7 +1,9 @@
 /** contas da tela de Relatórios: meses, amostras de temperatura, aeração e avisos por período */
-import type { JournalEntry, PastAlert } from "@/data/farm";
-import { aerations, HISTORY_HOURS, HOUR, pointReading, type Silo } from "@/data/siloData";
+import type { JournalEntry } from "@/data/farm";
+import { HISTORY_HOURS, HOUR, measuredReading, type Silo } from "@/data/siloData";
 import { dayKey, parseDay } from "@/lib/dates";
+import type { AlertItem } from "@/lib/alerts";
+import { aerationRuns } from "@/lib/journal";
 import type { SiloItem } from "@/lib/siloStore";
 
 export interface Range {
@@ -45,7 +47,8 @@ export function siloMaxAt(now: number, item: SiloItem, at: number) {
   const points = grainPoints(item);
   if (!points.length) return undefined;
   const hoursAgo = (now - at) / HOUR;
-  return Math.max(...points.map(([c, p]) => pointReading(now, item.silo, c, p, hoursAgo).value));
+  const values = points.flatMap(([c, p]) => measuredReading(now, item.silo, c, p, hoursAgo) ?? []);
+  return values.length ? Math.max(...values.map((r) => r.value)) : undefined;
 }
 
 /** média e máxima do silo no período, amostrando a cada 24 h */
@@ -57,7 +60,8 @@ export function siloTemps(now: number, item: SiloItem, range: Range) {
     if (at > now || at < oldestAt(now)) continue;
     const hoursAgo = (now - at) / HOUR;
     points.forEach(([c, p]) => {
-      const v = pointReading(now, item.silo, c, p, hoursAgo).value;
+      const v = measuredReading(now, item.silo, c, p, hoursAgo)?.value;
+      if (v === undefined) return;
       values.push(v);
       if (v > max) max = v;
     });
@@ -67,14 +71,13 @@ export function siloTemps(now: number, item: SiloItem, range: Range) {
 }
 
 /** horas de aeração dentro do período */
-export function aerationHours(now: number, silo: Silo, range: Range) {
-  return aerations(now, silo).reduce((sum, a) => sum + Math.max(0, Math.min(a.to, range.end) - Math.max(a.from, range.start)) / HOUR, 0);
+export function aerationHours(now: number, siloId: string, journal: JournalEntry[], range: Range) {
+  return aerationRuns(now, siloId, journal).reduce((sum, a) => sum + Math.max(0, Math.min(a.to, range.end) - Math.max(a.from, range.start)) / HOUR, 0);
 }
 
-/** avisos do período: o que o diário registrou como aviso mais os antigos já resolvidos */
-export function alertCount(journal: JournalEntry[], past: PastAlert[], range: Range, siloId?: string) {
-  const own = (id?: string) => siloId === undefined || id === siloId;
-  return journal.filter((j) => j.kind === "alerta" && own(j.siloId) && inRange(j.at, range)).length + past.filter((p) => own(p.siloId) && inRange(p.openedAt, range)).length;
+/** avisos que abriram no período, os de agora e os já resolvidos: cada problema conta uma vez */
+export function alertCount(alerts: AlertItem[], range: Range, siloId?: string) {
+  return alerts.filter((a) => (siloId === undefined || a.item.silo.id === siloId) && inRange(a.openedAt, range)).length;
 }
 
 /** máxima semanal dos últimos `weeks` semanas, uma amostra por dia */

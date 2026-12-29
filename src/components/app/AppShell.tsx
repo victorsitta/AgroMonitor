@@ -15,6 +15,7 @@ import { gateway } from "@/data/equipment";
 import { LAST_AGE_MIN } from "@/data/siloData";
 import { useAlerts, type AlertItem } from "@/lib/alerts";
 import { setJournalUser } from "@/lib/journal";
+import { hasLive, subscribeLive } from "@/lib/backend/live";
 import { useBackendStatus } from "@/lib/backend/status";
 import { isViewingAsAdmin, subscribeFarm, viewFarmAsAdmin } from "@/lib/backend/sync";
 import { fmtDayShort, todayKey } from "@/lib/dates";
@@ -27,6 +28,7 @@ import { cn } from "@/lib/utils";
 import { ago, SOFT_ITEMS } from "@/components/silo/ui";
 import AlertBell from "./AlertBell";
 import { ErrorBoundary } from "./ErrorScreen";
+import { preloadScreens } from "@/lib/lazyRetry";
 import PageSkeleton from "./PageSkeleton";
 import SearchBar from "./SearchBar";
 import SearchCommand from "./SearchCommand";
@@ -230,7 +232,8 @@ function BottomNav({ open, onSearch, onSupport }: { open: number; onSearch: () =
   );
 }
 
-const AppShell = () => {
+/** a plataforma com os dados no lugar */
+const LiveShell = () => {
   const [now] = useState(() => Date.now());
   const { user } = useAuth();
   // quem está logado assina o que fizer no diário
@@ -246,16 +249,6 @@ const AppShell = () => {
   const openSearch = useCallback((text = "") => setSearch({ open: true, text }), []);
   const [support, setSupport] = useState(false);
   const sidebar = useSidebarCollapsed();
-
-  // o tema da plataforma fica no <body>: vale para a página e para modais, menus e avisos
-  useLayoutEffect(() => {
-    document.body.classList.add("app");
-    const off = activateTheme();
-    return () => {
-      off();
-      document.body.classList.remove("app");
-    };
-  }, []);
 
   const openAlert = useCallback((url: string) => navigate(url), [navigate]);
   useAlertNotifications(alerts, openAlert);
@@ -278,6 +271,47 @@ const AppShell = () => {
       <SearchCommand open={search.open} initialQuery={search.text} onOpenChange={(open) => setSearch((s) => ({ ...s, open }))} now={now} />
       <SupportSheet open={support} onOpenChange={setSupport} />
       <UpdatePrompt />
+    </div>
+  );
+};
+
+/**
+ * Com o banco ligado, nada aparece antes da primeira leitura: nem número de exemplo, nem aviso falso.
+ * Se o banco não responder, diz isso e deixa tentar de novo.
+ */
+const AppShell = () => {
+  const live = useSyncExternalStore(subscribeLive, hasLive);
+  const { mode, error } = useBackendStatus();
+  // as outras telas já ficam baixadas: trocar de tela não espera a rede
+  useEffect(() => preloadScreens("app"), []);
+
+  // o tema da plataforma fica no <body>: vale para a página e para modais, menus e avisos
+  useLayoutEffect(() => {
+    document.body.classList.add("app");
+    const off = activateTheme();
+    return () => {
+      off();
+      document.body.classList.remove("app");
+    };
+  }, []);
+
+  if (mode !== "ao-vivo" || live) return <LiveShell />;
+  return (
+    <div className="min-h-screen bg-background text-foreground">
+      <div className="fixed inset-y-0 left-0 hidden w-60 bg-[linear-gradient(180deg,hsl(var(--sidebar-background)),hsl(var(--sidebar-background-2)))] lg:block" aria-hidden />
+      <main className="mx-auto w-full max-w-[1500px] p-4 pt-16 md:p-6 md:pt-16 lg:pl-[16.5rem]">
+        {error ? (
+          <div role="alert" className="mx-auto mt-16 max-w-md rounded-lg border border-primary/40 bg-card p-6 text-center">
+            <h1 className="text-lg font-semibold">Não deu para abrir a fazenda</h1>
+            <p className="mt-1 text-sm text-muted-foreground">{error}</p>
+            <Button className="mt-4" onClick={() => window.location.reload()}>
+              Tentar de novo
+            </Button>
+          </div>
+        ) : (
+          <PageSkeleton />
+        )}
+      </main>
     </div>
   );
 };

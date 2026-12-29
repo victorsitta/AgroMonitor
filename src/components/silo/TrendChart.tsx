@@ -1,7 +1,7 @@
-import { useMemo } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import { Area, AreaChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { GrainLimits } from "@/data/grains";
-import { pointReading, type Measure, type Silo } from "@/data/siloData";
+import { pointReading, silosVersion, subscribeSilos, type Measure, type Silo } from "@/data/siloData";
 import type { EvaluatedPoint } from "@/lib/siloRules";
 import { limitsFor } from "@/lib/siloStore";
 import { cn } from "@/lib/utils";
@@ -27,6 +27,8 @@ interface Props {
 /** os últimos dias de um ponto contra os limites: a mesma curva em todas as telas */
 const TrendChart = ({ silo, point, now, days = 14, limits = limitsFor(silo.grain), measure = "temp", className }: Props) => {
   const def = MEASURES[measure];
+  // leituras chegando do banco mudam a versão: o gráfico se refaz
+  const version = useSyncExternalStore(subscribeSilos, silosVersion);
   const data = useMemo(() => {
     const steps = days * 2;
     return Array.from({ length: steps + 1 }, (_, i) => {
@@ -34,7 +36,8 @@ const TrendChart = ({ silo, point, now, days = 14, limits = limitsFor(silo.grain
       const reading = pointReading(now, silo, point.cable, point.index, hoursAgo);
       return { at: reading.at, value: measureValue(measure, now, silo, point, hoursAgo) };
     });
-  }, [silo, point, now, days, measure]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [silo, point, now, days, measure, version]);
   const values = data.map((d) => d.value).filter((v): v is number => v !== undefined);
   const lines =
     measure === "temp"

@@ -3,12 +3,13 @@
  * barra de baixo no celular), com a marca "AgroMonitor · Central" e as telas do dono da AgroMonitor.
  * "Ir para a plataforma" volta para a fazenda que o admin estiver vendo.
  */
-import { Suspense, useLayoutEffect, useSyncExternalStore } from "react";
+import { Suspense, useEffect, useLayoutEffect, useSyncExternalStore } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { ArrowLeftRight, Bell, LayoutGrid, LogOut, Mail, MoreHorizontal, Radio, Settings2, ShieldCheck, Users, Warehouse } from "lucide-react";
 import { toast } from "sonner";
 import { ErrorBoundary } from "@/components/app/ErrorScreen";
 import PageSkeleton from "@/components/app/PageSkeleton";
+import { preloadScreens } from "@/lib/lazyRetry";
 import {
   AVATAR_TRIGGER_CLASS,
   BackendBadge,
@@ -185,6 +186,7 @@ function BottomNav() {
 const AdminShell = () => {
   const { pathname } = useLocation();
   const sidebar = useSidebarCollapsed();
+  useEffect(() => preloadScreens("admin"), []);
 
   // o tema da plataforma fica no <body>: vale para a página e para modais, menus e avisos
   useLayoutEffect(() => {

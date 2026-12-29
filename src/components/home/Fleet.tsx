@@ -32,8 +32,8 @@ const Fleet = ({ items }: { items: SiloItem[] }) => {
                 <span className="hidden truncate text-xs text-muted-foreground sm:inline">{silo.grain}</span>
                 <GrainChip grain={silo.grain} className="h-5 w-5 text-[9px]" />
               </span>
-              <span className="flex items-stretch gap-2.5">
-                <SiloMini silo={silo} settings={settings} evaluation={evaluation} className="h-[4.5rem] w-auto shrink-0" />
+              <span className="flex items-stretch gap-1.5 sm:gap-2.5">
+                <SiloMini silo={silo} settings={settings} evaluation={evaluation} className="h-12 w-auto shrink-0 sm:h-[4.5rem]" />
                 <span className="flex min-w-0 flex-1 flex-col justify-center gap-0.5">
                   <span className={cn("flex items-center gap-1 whitespace-nowrap text-lg font-semibold leading-tight tabular-nums", !level && "text-sm text-muted-foreground")}>
                     {Icon && <Icon className="h-4 w-4 shrink-0" style={{ color: LEVEL_COLOR[level!] }} aria-hidden />}
@@ -52,7 +52,7 @@ const Fleet = ({ items }: { items: SiloItem[] }) => {
                       ) : (
                         <>
                           {week > 0 ? "+" : ""}
-                          {fmt(week)} °C em 7 d
+                          {fmt(week)} °C<span className="max-sm:hidden"> em</span> 7 d
                         </>
                       )}
                     </span>

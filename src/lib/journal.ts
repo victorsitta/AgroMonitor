@@ -1,5 +1,6 @@
 /** o diário: tudo o que aconteceu, em ordem, por silo ou na fazenda toda */
 import { seedJournal, type JournalEntry, type JournalKind } from "@/data/farm";
+import type { Aeration } from "@/data/siloData";
 import { createStore, uid } from "./store";
 
 export const journalStore = createStore<JournalEntry[]>("journal", seedJournal);
@@ -44,3 +45,18 @@ export const JOURNAL_KIND_LABEL: Record<JournalKind, string> = {
 };
 
 export const JOURNAL_KINDS = Object.keys(JOURNAL_KIND_LABEL) as JournalKind[];
+
+/** corridas de aeração de um silo, da mais nova para a mais velha: cada "ligada" do diário até a "desligada" seguinte */
+export function aerationRuns(now: number, siloId: string, journal: JournalEntry[]): Aeration[] {
+  const runs: Aeration[] = [];
+  let from: number | undefined;
+  for (const j of journal.filter((e) => e.siloId === siloId && e.kind === "aeracao").sort((a, b) => a.at - b.at)) {
+    if (j.text.startsWith("Aeração ligada")) from ??= j.at;
+    else if (from !== undefined) {
+      runs.push({ from, to: j.at });
+      from = undefined;
+    }
+  }
+  if (from !== undefined && from < now) runs.push({ from, to: now });
+  return runs.reverse();
+}

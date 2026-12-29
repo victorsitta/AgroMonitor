@@ -4,7 +4,7 @@
  */
 import { Cloud, Droplets, Thermometer, type LucideIcon } from "lucide-react";
 import { safeMoisture } from "@/data/grains";
-import { measureOf, pointReading, type Measure, type Silo } from "@/data/siloData";
+import { measureOf, NEVER_AT, pointReading, type Measure, type Silo } from "@/data/siloData";
 import { gasLimitsOf } from "@/lib/settingsStore";
 import { co2Level, moistureInRange, moistureLevel, MOISTURE_CRITICAL_OVER, type EvaluatedPoint, type Level } from "@/lib/siloRules";
 import { limitsFor } from "@/lib/siloStore";
@@ -76,8 +76,9 @@ export const MEASURE_LIST = Object.keys(MEASURES) as Measure[];
 
 /** o valor da medida num ponto, agora ou `hoursAgo` horas antes */
 export function measureValue(measure: Measure, now: number, silo: Silo, point: Pick<EvaluatedPoint, "cable" | "index" | "value">, hoursAgo = 0): number | undefined {
-  if (measure === "temp" && hoursAgo === 0) return point.value;
-  return measureOf(pointReading(now, silo, point.cable, point.index, hoursAgo), measure);
+  const reading = pointReading(now, silo, point.cable, point.index, hoursAgo);
+  if (reading.at === NEVER_AT) return undefined;
+  return measure === "temp" && hoursAgo === 0 ? point.value : measureOf(reading, measure);
 }
 
 /** leitura estranha para a medida: umidade fora de 5–30 % */

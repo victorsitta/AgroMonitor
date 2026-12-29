@@ -1,7 +1,7 @@
 import { useId, type ReactNode } from "react";
 import { AlertTriangle, CheckCircle2, CircleDashed, OctagonAlert } from "lucide-react";
 import { grainColor, grainIcon, grainShort } from "@/data/grains";
-import { LEVEL_LABEL, type Level, type Situation } from "@/lib/siloRules";
+import { LEVEL_LABEL, NEVER_AGE_MIN, type Level, type Situation } from "@/lib/siloRules";
 import { cn } from "@/lib/utils";
 
 export const LEVEL_ICON = { normal: CheckCircle2, atencao: AlertTriangle, critico: OctagonAlert };
@@ -53,6 +53,8 @@ export const fmt = (n: number, digits = 1) =>
   n.toLocaleString("pt-BR", { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
 export function ago(minutes: number) {
+  // ponto que nunca mandou leitura
+  if (minutes > NEVER_AGE_MIN) return "desde a instalação";
   if (minutes < 60) return `há ${Math.max(1, Math.round(minutes))} min`;
   if (minutes < 48 * 60) return `há ${Math.round(minutes / 60)} h`;
   return `há ${Math.round(minutes / 1440)} dias`;

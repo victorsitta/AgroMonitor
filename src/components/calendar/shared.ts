@@ -1,8 +1,9 @@
 /** contas de calendário que o kit não tem: semana que começa na segunda, grade do mês, carência do expurgo */
+import { CalendarDays, ClipboardCheck, FlaskConical, ShieldAlert, Truck, Wind, Wrench, type LucideIcon } from "lucide-react";
 import type { Tone } from "@/components/app/Chip";
 import type { EventKind } from "@/data/farm";
 import { addDays, dayKey, fmtDay, parseDay } from "@/lib/dates";
-import type { AgendaItem } from "@/lib/useAgenda";
+import type { AgendaItem, AgendaKind } from "@/lib/useAgenda";
 
 export const WEEKDAYS = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"];
 
@@ -52,6 +53,9 @@ export const TONE_TINT: Record<Tone, string> = {
   slate: "bg-secondary text-secondary-foreground",
   gray: "bg-muted text-muted-foreground",
 };
+
+/** o ícone de cada tipo, o mesmo no painel do dia, na lista e na legenda */
+export const KIND_ICON: Record<AgendaKind, LucideIcon> = { carga: Truck, vistoria: ClipboardCheck, expurgo: ShieldAlert, manutencao: Wrench, aeracao: Wind, amostragem: FlaskConical, outro: CalendarDays };
 
 /** texto vermelho de "Atrasado", legível nos dois temas */
 export const LATE_TEXT = "text-[#a01f20] dark:text-[#f28b8b]";

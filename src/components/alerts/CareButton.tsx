@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Textarea } from "@/components/ui/textarea";
 import type { AlertItem } from "@/lib/alerts";
 import { ago } from "@/components/silo/ui";
+import { addPastAlert, removePastAlert } from "@/lib/pastAlerts";
 import { setCare } from "@/lib/siloStore";
 import { cn } from "@/lib/utils";
 
@@ -33,12 +34,17 @@ function ResolveDialog({ alert, open, onOpenChange }: { alert: AlertItem; open: 
   const { item, key, care } = alert;
   const save = () => {
     const before = care;
+    const resolvedAt = Date.now();
     setCare(item.silo.id, key, "resolvido", note.trim() || undefined);
+    addPastAlert({ key, siloId: item.silo.id, pointId: alert.pointId, level: alert.level === "critico" ? "critico" : "atencao", title: alert.title, detail: alert.detail, openedAt: alert.openedAt, resolvedAt, note: note.trim() });
     onOpenChange(false);
     setNote("");
     toast.success(`Aviso resolvido no ${item.silo.name}`, {
       description: alert.active ? "O sensor ainda marca o problema: se voltar, o aviso reabre em Alertas." : undefined,
-      action: { label: "Desfazer", onClick: () => setCare(item.silo.id, key, before?.status, before?.note) },
+      action: { label: "Desfazer", onClick: () => {
+        setCare(item.silo.id, key, before?.status, before?.note);
+        removePastAlert(key, resolvedAt);
+      } },
     });
   };
   return (
@@ -70,10 +76,12 @@ interface Props {
   alert: AlertItem;
   /** só o botão principal, sem o selo da etapa */
   compact?: boolean;
+  /** "Vou cuidar" é a ação principal da linha (tela de Alertas) */
+  strong?: boolean;
   className?: string;
 }
 
-const CareButton = ({ alert, compact, className }: Props) => {
+const CareButton = ({ alert, compact, strong, className }: Props) => {
   const [resolving, setResolving] = useState(false);
   const { item, key, status, care } = alert;
   const id = item.silo.id;
@@ -86,14 +94,14 @@ const CareButton = ({ alert, compact, className }: Props) => {
     <div className={cn("flex flex-wrap items-center gap-1.5", className)}>
       {status === "aberto" && (
         <>
-          <Button size="sm" variant="outline" className={cn(btn, SOFT_HOVER)} onClick={take}>
+          <Button size="sm" variant={strong ? "default" : "outline"} className={cn(btn, !strong && SOFT_HOVER)} onClick={take}>
             <Hand /> Vou cuidar
           </Button>
         </>
       )}
       {status === "visto" && (
         <>
-          <Button size="sm" variant="outline" className={cn(btn, SOFT_HOVER)} onClick={take}>
+          <Button size="sm" variant={strong ? "default" : "outline"} className={cn(btn, !strong && SOFT_HOVER)} onClick={take}>
             <Hand /> Vou cuidar
           </Button>
           {!compact && care && <Chip tone="slate" icon={Eye} title={`Visto ${ago((Date.now() - care.at) / 60_000)}`}>Visto</Chip>}

@@ -1,4 +1,4 @@
--- PASSO 3 de 7 · copiado de supabase/04_emails.sql por scripts/colar.mjs em 2026-12-29. Edite o original.
+-- PASSO 3 de 8 · copiado de supabase/04_emails.sql por scripts/colar.mjs em 2026-12-29. Edite o original.
 
 do $$ begin
   if to_regclass('public.email_log') is not null then

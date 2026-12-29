@@ -1,9 +1,10 @@
-import { useMemo, type ReactNode } from "react";
+import { useMemo, useSyncExternalStore, type ReactNode } from "react";
 import { Area, AreaChart, CartesianGrid, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Cloud, Droplets, Table2, Thermometer, ThermometerSun, type LucideIcon } from "lucide-react";
 import { DataTable, Td, Th, THead, Tr } from "@/components/app/Table";
 import { safeMoisture } from "@/data/grains";
-import { aerations, airSample, pointReading, type Silo } from "@/data/siloData";
+import { HOUR, measuredAir, measuredReading, silosVersion, subscribeSilos, type Silo } from "@/data/siloData";
+import { aerationRuns, useJournal } from "@/lib/journal";
 import { gasLimitsOf } from "@/lib/settingsStore";
 import { MOISTURE_CRITICAL_OVER, moistureInRange } from "@/lib/siloRules";
 import { limitsFor } from "@/lib/siloStore";
@@ -33,24 +34,26 @@ function buildSeries(now: number, silo: Silo, level: number, hours: number, step
   return Array.from({ length: count }, (_, i) => {
     const end = (count - 1 - i) * step;
     const offsets = Array.from({ length: Math.min(step, 6) }, (_, k) => end + (k * step) / Math.min(step, 6));
-    const air = offsets.map((h) => airSample(now, silo, h));
-    const readings = inGrain.map((p) => pointReading(now, silo, p.ci, p.pi, end));
+    const air = offsets.flatMap((h) => measuredAir(now, silo, h) ?? []);
+    const readings = inGrain.flatMap((p) => measuredReading(now, silo, p.ci, p.pi, end) ?? []);
+    // a central não mede a umidade de fora; ela só existe no exemplo
+    const humOut = air.map((a) => a.humOut).filter((h): h is number => h !== undefined);
     const temps = readings.map((r) => r.value);
     // umidade fora da faixa é sensor estragado, não grão molhado
     const moist = readings.map((r) => r.moisture).filter((m): m is number => m !== undefined && moistureInRange(m));
     const co2s = readings.map((r) => r.co2).filter((c): c is number => c !== undefined);
     return {
-      at: airSample(now, silo, end).at,
+      at: now - end * HOUR,
       max: temps.length ? round1(Math.max(...temps)) : undefined,
       avg: temps.length ? round1(mean(temps)) : undefined,
       moistAvg: moist.length ? round1(mean(moist)) : undefined,
       moistMax: moist.length ? round1(Math.max(...moist)) : undefined,
       co2Grain: co2s.length ? Math.round(Math.max(...co2s)) : undefined,
-      co2: Math.round(mean(air.map((a) => a.co2))),
-      tempIn: round1(mean(air.map((a) => a.tempIn))),
-      tempOut: round1(mean(air.map((a) => a.tempOut))),
-      humIn: Math.round(mean(air.map((a) => a.humIn))),
-      humOut: Math.round(mean(air.map((a) => a.humOut))),
+      co2: air.length ? Math.round(mean(air.map((a) => a.co2))) : undefined,
+      tempIn: air.length ? round1(mean(air.map((a) => a.tempIn))) : undefined,
+      tempOut: air.length ? round1(mean(air.map((a) => a.tempOut))) : undefined,
+      humIn: air.length ? Math.round(mean(air.map((a) => a.humIn))) : undefined,
+      humOut: humOut.length ? Math.round(mean(humOut)) : undefined,
     };
   });
 }
@@ -103,7 +106,7 @@ function Chart({ icon, title, unit, data, series, tick, aerated, limits = [], no
       className={className}
     >
       {!axis ? (
-        <p className="flex min-h-[172px] items-center justify-center text-center text-sm text-muted-foreground">Nenhum ponto dentro do grão neste nível.</p>
+        <p className="flex min-h-[172px] items-center justify-center text-center text-sm text-muted-foreground">Sem medição neste período.</p>
       ) : (
         <div className="relative min-h-[172px] flex-1">
           <ResponsiveContainer className="!absolute inset-0">
@@ -156,8 +159,11 @@ interface HistoryProps {
 }
 
 const SiloHistory = ({ silo, level, now, period, table }: HistoryProps) => {
-  const data = useMemo(() => buildSeries(now, silo, level, period.hours, period.step), [now, silo, level, period]);
-  const aerated = aerations(now, silo);
+  // leituras chegando do banco mudam a versão: o gráfico se refaz
+  const version = useSyncExternalStore(subscribeSilos, silosVersion);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const data = useMemo(() => buildSeries(now, silo, level, period.hours, period.step), [now, silo, level, period, version]);
+  const aerated = aerationRuns(now, silo.id, useJournal());
   const tick = (at: number) =>
     new Date(at).toLocaleString("pt-BR", period.hours === 24 ? { hour: "2-digit", minute: "2-digit" } : { day: "2-digit", month: "2-digit" });
   const shared = { data, tick, aerated };
@@ -190,11 +196,11 @@ const SiloHistory = ({ silo, level, now, period, table }: HistoryProps) => {
                     </Td>
                   ))}
                   <Td num>{d.co2Grain ?? "–"}</Td>
-                  <Td num>{d.co2}</Td>
-                  <Td num>{fmt(d.tempIn)}</Td>
-                  <Td num>{fmt(d.tempOut)}</Td>
-                  <Td num>{d.humIn}</Td>
-                  <Td num>{d.humOut}</Td>
+                  <Td num>{d.co2 ?? "–"}</Td>
+                  <Td num>{d.tempIn === undefined ? "–" : fmt(d.tempIn)}</Td>
+                  <Td num>{d.tempOut === undefined ? "–" : fmt(d.tempOut)}</Td>
+                  <Td num>{d.humIn ?? "–"}</Td>
+                  <Td num>{d.humOut ?? "–"}</Td>
                 </Tr>
               ))}
             </tbody>
@@ -262,7 +268,7 @@ const SiloHistory = ({ silo, level, now, period, table }: HistoryProps) => {
             unit="%"
             series={[
               { key: "humIn", name: "Dentro", color: BLUE },
-              { key: "humOut", name: "Fora", color: ORANGE },
+              ...(data.some((d) => d.humOut !== undefined) ? [{ key: "humOut" as const, name: "Fora", color: ORANGE }] : []),
             ]}
           />
         </div>

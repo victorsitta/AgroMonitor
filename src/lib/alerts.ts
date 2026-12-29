@@ -3,8 +3,9 @@
  * mais os antigos já resolvidos. Um aviso = um problema, não um sensor.
  */
 import { useMemo } from "react";
-import { seedPastAlerts, type PastAlert } from "@/data/farm";
-import { actionsFor, type Action } from "./siloRules";
+import type { PastAlert } from "@/data/farm";
+import { pastAlertStore, usePastAlerts } from "./pastAlerts";
+import { actionsFor, NEVER_AGE_MIN, type Action } from "./siloRules";
 import { useSiloItems, type Care, type CareStatus, type SiloItem } from "./siloStore";
 
 export type AlertStatus = "aberto" | CareStatus;
@@ -23,18 +24,16 @@ export interface AlertItem extends Action {
 
 export const alertKey = (siloId: string, pointId?: string) => `${siloId}/${pointId ?? "geral"}`;
 
-export const pastAlerts = seedPastAlerts();
-
 const RANK: Record<AlertStatus, number> = { aberto: 0, visto: 1, cuidando: 2, resolvido: 3 };
 
-export function buildAlerts(items: SiloItem[], now: number, past: PastAlert[] = pastAlerts): AlertItem[] {
+export function buildAlerts(items: SiloItem[], now: number, past: PastAlert[] = pastAlertStore.get()): AlertItem[] {
   const live = items.flatMap((item) =>
     actionsFor(item.evaluation, item.settings.state).map((a): AlertItem => {
       const key = alertKey(item.silo.id, a.pointId);
       const care = item.settings.care[key];
       const point = item.evaluation.points.find((p) => p.id === a.pointId);
       // sem registro de abertura: estima pelo tempo sem sinal ou pela subida da semana
-      const openedAt = point?.kind === "mudo" ? now - point.ageMin * 60_000 : now - 5 * 24 * 3_600_000;
+      const openedAt = point?.kind === "mudo" ? (point.ageMin > NEVER_AGE_MIN ? now : now - point.ageMin * 60_000) : now - 5 * 24 * 3_600_000;
       return { ...a, key, item, status: care?.status ?? "aberto", care, openedAt, active: true };
     }),
   );
@@ -54,5 +53,6 @@ export const isPending = (a: AlertItem) => a.status !== "resolvido";
 
 export function useAlerts(now: number) {
   const items = useSiloItems(now);
-  return useMemo(() => buildAlerts(items, now), [items, now]);
+  const past = usePastAlerts();
+  return useMemo(() => buildAlerts(items, now, past), [items, now, past]);
 }

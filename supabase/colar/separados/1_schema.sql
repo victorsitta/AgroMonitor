@@ -1,4 +1,4 @@
--- PASSO 1 de 7 · copiado de supabase/01_schema.sql por scripts/colar.mjs em 2026-12-29. Edite o original.
+-- PASSO 1 de 8 · copiado de supabase/01_schema.sql por scripts/colar.mjs em 2026-12-29. Edite o original.
 
 do $$ begin
   if to_regclass('public.farms') is not null then

@@ -18,28 +18,28 @@ import NotFound from "./pages/NotFound";
 
 // o painel só é baixado quando alguém entra nele: a landing abre mais leve e um erro do painel não derruba o site.
 // `lazyRetry` recarrega a página uma vez se um pedaço sumiu do servidor (deploy novo no meio do uso).
-const AppShell = lazyRetry(() => import("./components/app/AppShell"));
-const DashboardHome = lazyRetry(() => import("./pages/DashboardHome"));
-const SiloPage = lazyRetry(() => import("./pages/SiloPage"));
-const AlertsPage = lazyRetry(() => import("./pages/AlertsPage"));
-const StockPage = lazyRetry(() => import("./pages/StockPage"));
-const ShippingPage = lazyRetry(() => import("./pages/ShippingPage"));
-const CalendarPage = lazyRetry(() => import("./pages/CalendarPage"));
-const ReportsPage = lazyRetry(() => import("./pages/ReportsPage"));
-const EquipmentPage = lazyRetry(() => import("./pages/EquipmentPage"));
-const SettingsPage = lazyRetry(() => import("./pages/SettingsPage"));
+const AppShell = lazyRetry(() => import("./components/app/AppShell"), "app");
+const DashboardHome = lazyRetry(() => import("./pages/DashboardHome"), "app");
+const SiloPage = lazyRetry(() => import("./pages/SiloPage"), "app");
+const AlertsPage = lazyRetry(() => import("./pages/AlertsPage"), "app");
+const StockPage = lazyRetry(() => import("./pages/StockPage"), "app");
+const ShippingPage = lazyRetry(() => import("./pages/ShippingPage"), "app");
+const CalendarPage = lazyRetry(() => import("./pages/CalendarPage"), "app");
+const ReportsPage = lazyRetry(() => import("./pages/ReportsPage"), "app");
+const EquipmentPage = lazyRetry(() => import("./pages/EquipmentPage"), "app");
+const SettingsPage = lazyRetry(() => import("./pages/SettingsPage"), "app");
 // a página do motorista: pública, sem login e fora da casca da plataforma
 const DriverPage = lazyRetry(() => import("./pages/DriverPage"));
 // a central de admin: só o dono da AgroMonitor entra; casca própria com o mesmo visual
-const AdminShell = lazyRetry(() => import("./components/admin/AdminShell"));
-const AdminOverview = lazyRetry(() => import("./pages/admin/AdminOverview"));
-const AdminFarms = lazyRetry(() => import("./pages/admin/AdminFarms"));
-const AdminFarm = lazyRetry(() => import("./pages/admin/AdminFarm"));
-const AdminGateways = lazyRetry(() => import("./pages/admin/AdminGateways"));
-const AdminAlerts = lazyRetry(() => import("./pages/admin/AdminAlerts"));
-const AdminEmails = lazyRetry(() => import("./pages/admin/AdminEmails"));
-const AdminUsers = lazyRetry(() => import("./pages/admin/AdminUsers"));
-const AdminSystem = lazyRetry(() => import("./pages/admin/AdminSystem"));
+const AdminShell = lazyRetry(() => import("./components/admin/AdminShell"), "admin");
+const AdminOverview = lazyRetry(() => import("./pages/admin/AdminOverview"), "admin");
+const AdminFarms = lazyRetry(() => import("./pages/admin/AdminFarms"), "admin");
+const AdminFarm = lazyRetry(() => import("./pages/admin/AdminFarm"), "admin");
+const AdminGateways = lazyRetry(() => import("./pages/admin/AdminGateways"), "admin");
+const AdminAlerts = lazyRetry(() => import("./pages/admin/AdminAlerts"), "admin");
+const AdminEmails = lazyRetry(() => import("./pages/admin/AdminEmails"), "admin");
+const AdminUsers = lazyRetry(() => import("./pages/admin/AdminUsers"), "admin");
+const AdminSystem = lazyRetry(() => import("./pages/admin/AdminSystem"), "admin");
 import { AuthProvider } from "./context/AuthContext";
 import ProtectedRoute from "./components/ProtectedRoute";
 
