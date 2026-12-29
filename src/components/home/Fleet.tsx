@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 
 const WORD: Record<Situation, string> = { normal: "Normal", atencao: "Atenção", critico: "Crítico", vazio: "Vazio", "sem-medicao": "Sem medição" };
 
-/** todos os silos lado a lado, na ordem do pátio: um azulejo por silo, com o corte técnico e os números que importam */
+/** o pátio: todos os silos lado a lado, na ordem do nome, um azulejo por silo com o corte técnico e os números que importam */
 const Fleet = ({ items }: { items: SiloItem[] }) => {
   const placed = [...items].sort((a, b) => a.silo.name.localeCompare(b.silo.name, "pt-BR"));
   return (
@@ -28,7 +28,7 @@ const Fleet = ({ items }: { items: SiloItem[] }) => {
               style={{ borderLeftColor: level ? LEVEL_COLOR[level] : "hsl(var(--muted-foreground) / 0.45)" }}
             >
               <span className="flex items-center gap-1.5 border-b border-primary/25 pb-1">
-                <span className="min-w-0 flex-1 truncate text-sm font-semibold leading-tight">{silo.name}</span>
+                <span className="min-w-0 flex-1 truncate text-sm font-semibold leading-tight group-hover:text-primary">{silo.name}</span>
                 <span className="hidden truncate text-xs text-muted-foreground sm:inline">{silo.grain}</span>
                 <GrainChip grain={silo.grain} className="h-5 w-5 text-[9px]" />
               </span>
@@ -37,10 +37,25 @@ const Fleet = ({ items }: { items: SiloItem[] }) => {
                 <span className="flex min-w-0 flex-1 flex-col justify-center gap-0.5">
                   <span className={cn("flex items-center gap-1 whitespace-nowrap text-lg font-semibold leading-tight tabular-nums", !level && "text-sm text-muted-foreground")}>
                     {Icon && <Icon className="h-4 w-4 shrink-0" style={{ color: LEVEL_COLOR[level!] }} aria-hidden />}
-                    {evaluation.hottest ? `${fmt(evaluation.hottest.value)} °C` : WORD[situation]}
+                    {evaluation.hottest ? (
+                      <>
+                        {fmt(evaluation.hottest.value)} <span className="text-xs font-medium text-muted-foreground">°C</span>
+                      </>
+                    ) : (
+                      WORD[situation]
+                    )}
                   </span>
                   {evaluation.hottest && (
-                    <span className="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">{Math.abs(week) < 0.05 ? "igual há 7 dias" : `${week > 0 ? "+" : ""}${fmt(week)} °C em 7 dias`}</span>
+                    <span className="whitespace-nowrap text-[11px] leading-tight text-muted-foreground tabular-nums">
+                      {Math.abs(week) < 0.05 ? (
+                        "igual em 7 d"
+                      ) : (
+                        <>
+                          {week > 0 ? "+" : ""}
+                          {fmt(week)} °C em 7 d
+                        </>
+                      )}
+                    </span>
                   )}
                   <span className="mt-1 whitespace-nowrap text-[11px] leading-tight text-muted-foreground tabular-nums">
                     <b className="font-semibold text-foreground">{tons.toLocaleString("pt-BR")}</b> de {silo.capacityT.toLocaleString("pt-BR")} t
@@ -72,4 +87,3 @@ const Fleet = ({ items }: { items: SiloItem[] }) => {
 };
 
 export default Fleet;
-

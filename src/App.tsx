@@ -2,8 +2,13 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { lazy, Suspense } from "react";
+import { Suspense } from "react";
 import { BrowserRouter, Navigate, Routes, Route } from "react-router-dom";
+// captura cedo o pedido de instalação do navegador (beforeinstallprompt), antes de a plataforma carregar
+import "@/lib/pwa";
+import { lazyRetry } from "@/lib/lazyRetry";
+import { ErrorBoundary } from "@/components/app/ErrorScreen";
+import PageSkeleton from "@/components/app/PageSkeleton";
 import Index from "./pages/Index";
 import Legal from "./pages/Legal";
 import Login from "./pages/Login";
@@ -11,68 +16,118 @@ import Register from "./pages/Register";
 import AuthLayout from "./components/auth/AuthLayout";
 import NotFound from "./pages/NotFound";
 
-// o painel só é baixado quando alguém entra nele: a landing abre mais leve e um erro do painel não derruba o site
-const AppShell = lazy(() => import("./components/app/AppShell"));
-const DashboardHome = lazy(() => import("./pages/DashboardHome"));
-const SiloPage = lazy(() => import("./pages/SiloPage"));
-const AlertsPage = lazy(() => import("./pages/AlertsPage"));
-const StockPage = lazy(() => import("./pages/StockPage"));
-const ShippingPage = lazy(() => import("./pages/ShippingPage"));
-const CalendarPage = lazy(() => import("./pages/CalendarPage"));
-const ReportsPage = lazy(() => import("./pages/ReportsPage"));
-const EquipmentPage = lazy(() => import("./pages/EquipmentPage"));
-const SettingsPage = lazy(() => import("./pages/SettingsPage"));
+// o painel só é baixado quando alguém entra nele: a landing abre mais leve e um erro do painel não derruba o site.
+// `lazyRetry` recarrega a página uma vez se um pedaço sumiu do servidor (deploy novo no meio do uso).
+const AppShell = lazyRetry(() => import("./components/app/AppShell"));
+const DashboardHome = lazyRetry(() => import("./pages/DashboardHome"));
+const SiloPage = lazyRetry(() => import("./pages/SiloPage"));
+const AlertsPage = lazyRetry(() => import("./pages/AlertsPage"));
+const StockPage = lazyRetry(() => import("./pages/StockPage"));
+const ShippingPage = lazyRetry(() => import("./pages/ShippingPage"));
+const CalendarPage = lazyRetry(() => import("./pages/CalendarPage"));
+const ReportsPage = lazyRetry(() => import("./pages/ReportsPage"));
+const EquipmentPage = lazyRetry(() => import("./pages/EquipmentPage"));
+const SettingsPage = lazyRetry(() => import("./pages/SettingsPage"));
+// a página do motorista: pública, sem login e fora da casca da plataforma
+const DriverPage = lazyRetry(() => import("./pages/DriverPage"));
+// a central de admin: só o dono da AgroMonitor entra; casca própria com o mesmo visual
+const AdminShell = lazyRetry(() => import("./components/admin/AdminShell"));
+const AdminOverview = lazyRetry(() => import("./pages/admin/AdminOverview"));
+const AdminFarms = lazyRetry(() => import("./pages/admin/AdminFarms"));
+const AdminFarm = lazyRetry(() => import("./pages/admin/AdminFarm"));
+const AdminGateways = lazyRetry(() => import("./pages/admin/AdminGateways"));
+const AdminAlerts = lazyRetry(() => import("./pages/admin/AdminAlerts"));
+const AdminEmails = lazyRetry(() => import("./pages/admin/AdminEmails"));
+const AdminUsers = lazyRetry(() => import("./pages/admin/AdminUsers"));
+const AdminSystem = lazyRetry(() => import("./pages/admin/AdminSystem"));
 import { AuthProvider } from "./context/AuthContext";
 import ProtectedRoute from "./components/ProtectedRoute";
 
 const queryClient = new QueryClient();
 
+/** enquanto a casca da plataforma baixa: o mesmo esqueleto das telas, já no tema da plataforma */
+const ShellSkeleton = () => (
+  <div className="app min-h-screen bg-background p-4 text-foreground md:p-6 lg:pl-[16.5rem]">
+    <PageSkeleton />
+  </div>
+);
+
 const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <BrowserRouter>
-        {/* AuthProvider envolve todas as rotas para que useAuth() funcione em qualquer lugar */}
-        <AuthProvider>
-          <Routes>
-            <Route path="/" element={<Index />} />
-            <Route path="/legal" element={<Legal />} />
-            <Route element={<AuthLayout />}>
-              <Route path="/login" element={<Login />} />
-              <Route path="/register" element={<Register />} />
-            </Route>
-
-            <Route
-              path="/dashboard"
-              element={
-                <ProtectedRoute>
-                  <Suspense fallback={null}>
-                    <AppShell />
+  <ErrorBoundary full>
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider>
+        <Toaster />
+        <Sonner />
+        <BrowserRouter>
+          {/* AuthProvider envolve todas as rotas para que useAuth() funcione em qualquer lugar */}
+          <AuthProvider>
+            <Routes>
+              <Route path="/" element={<Index />} />
+              <Route path="/legal" element={<Legal />} />
+              <Route
+                path="/carga/:token"
+                element={
+                  <Suspense fallback={<div className="app min-h-screen bg-background" />}>
+                    <DriverPage />
                   </Suspense>
-                </ProtectedRoute>
-              }
-            >
-              <Route index element={<DashboardHome />} />
-              <Route path="silos/:siloId" element={<SiloPage />} />
-              <Route path="alerts" element={<AlertsPage />} />
-              <Route path="stock" element={<StockPage />} />
-              <Route path="shipping" element={<ShippingPage />} />
-              <Route path="calendar" element={<CalendarPage />} />
-              <Route path="reports" element={<ReportsPage />} />
-              <Route path="equipment" element={<EquipmentPage />} />
-              <Route path="settings" element={<SettingsPage />} />
-              {/* endereços antigos */}
-              <Route path="sensors" element={<Navigate to="/dashboard/equipment" replace />} />
-              <Route path="grains" element={<Navigate to="/dashboard/stock" replace />} />
-            </Route>
+                }
+              />
+              <Route element={<AuthLayout />}>
+                <Route path="/login" element={<Login />} />
+                <Route path="/register" element={<Register />} />
+              </Route>
 
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </AuthProvider>
-      </BrowserRouter>
-    </TooltipProvider>
-  </QueryClientProvider>
+              <Route
+                path="/dashboard"
+                element={
+                  <ProtectedRoute>
+                    <Suspense fallback={<ShellSkeleton />}>
+                      <AppShell />
+                    </Suspense>
+                  </ProtectedRoute>
+                }
+              >
+                <Route index element={<DashboardHome />} />
+                <Route path="silos/:siloId" element={<SiloPage />} />
+                <Route path="alerts" element={<AlertsPage />} />
+                <Route path="stock" element={<StockPage />} />
+                <Route path="shipping" element={<ShippingPage />} />
+                <Route path="calendar" element={<CalendarPage />} />
+                <Route path="reports" element={<ReportsPage />} />
+                <Route path="equipment" element={<EquipmentPage />} />
+                <Route path="settings" element={<SettingsPage />} />
+                {/* endereços antigos */}
+                <Route path="sensors" element={<Navigate to="/dashboard/equipment" replace />} />
+                <Route path="grains" element={<Navigate to="/dashboard/stock" replace />} />
+              </Route>
+
+              <Route
+                path="/admin"
+                element={
+                  <ProtectedRoute admin>
+                    <Suspense fallback={<ShellSkeleton />}>
+                      <AdminShell />
+                    </Suspense>
+                  </ProtectedRoute>
+                }
+              >
+                <Route index element={<AdminOverview />} />
+                <Route path="fazendas" element={<AdminFarms />} />
+                <Route path="fazendas/:id" element={<AdminFarm />} />
+                <Route path="centrais" element={<AdminGateways />} />
+                <Route path="avisos" element={<AdminAlerts />} />
+                <Route path="emails" element={<AdminEmails />} />
+                <Route path="usuarios" element={<AdminUsers />} />
+                <Route path="sistema" element={<AdminSystem />} />
+              </Route>
+
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </AuthProvider>
+        </BrowserRouter>
+      </TooltipProvider>
+    </QueryClientProvider>
+  </ErrorBoundary>
 );
 
 export default App;

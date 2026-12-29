@@ -1,6 +1,6 @@
 /** o ticket da balança fecha a carga: o líquido é o que sai do estoque */
 import { useEffect, useState } from "react";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 import Field from "@/components/app/Field";
 import { Input } from "@/components/ui/input";
@@ -9,8 +9,9 @@ import { netTons } from "@/data/farm";
 import { safeMoisture } from "@/data/grains";
 import { findSilo, siloName } from "@/data/siloData";
 import { setLoadStatus } from "@/lib/logisticsStore";
+import { cn } from "@/lib/utils";
 import FormDialog from "./FormDialog";
-import { fmtT } from "./shared";
+import { AMBER_TEXT, fmtT } from "./shared";
 
 interface Props {
   load?: Load;
@@ -52,6 +53,7 @@ const TicketDialog = ({ load, contracts, onClose }: Props) => {
       title={load ? `Entregar carga ${load.id}` : "Entregar carga"}
       description={load ? `${siloName(load.siloId)} → ${contract?.buyer ?? "destino"} · planejado ${fmtT(load.plannedT)} t` : undefined}
       saveLabel="Confirmar entrega"
+      saveIcon={CheckCircle2}
       onSave={save}
       saveDisabled={!valid}
       footer={
@@ -70,7 +72,7 @@ const TicketDialog = ({ load, contracts, onClose }: Props) => {
       }
     >
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Nº do ticket" htmlFor="tk-number" className="col-span-2">
+        <Field label="Número do ticket" htmlFor="tk-number" className="col-span-2" hint="O número impresso no ticket da balança">
           <Input id="tk-number" className="h-9 tabular-nums" inputMode="numeric" value={draft.number} onChange={(e) => setDraft({ ...draft, number: e.target.value })} placeholder="48260" autoFocus />
         </Field>
         <Field label="Peso bruto (kg)" htmlFor="tk-gross">
@@ -87,7 +89,7 @@ const TicketDialog = ({ load, contracts, onClose }: Props) => {
         </Field>
       </div>
       {wet && grain && (
-        <p className="flex items-center gap-1.5 text-xs font-medium text-[#6b4a00]">
+        <p className={cn("flex items-center gap-1.5 text-xs font-medium", AMBER_TEXT)}>
           <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden /> Umidade acima do seguro para {grain} ({safeMoisture(grain)} %): pode haver desconto no pagamento.
         </p>
       )}

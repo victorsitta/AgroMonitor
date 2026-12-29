@@ -1,5 +1,6 @@
 /** contrato de venda: quem compra, de onde, quanto e até quando */
 import { useEffect, useState } from "react";
+import { FileText } from "lucide-react";
 import { toast } from "sonner";
 import Field from "@/components/app/Field";
 import { SOFT_ITEMS } from "@/components/silo/ui";
@@ -37,7 +38,7 @@ const ContractDialog = ({ open, onOpenChange, contract }: Props) => {
   };
 
   return (
-    <FormDialog open={open} onOpenChange={onOpenChange} title={contract ? "Editar contrato" : "Novo contrato"} description="O saldo a carregar aparece na Expedição e nas sugestões de carga." onSave={save} saveDisabled={!valid}>
+    <FormDialog open={open} onOpenChange={onOpenChange} title={contract ? "Editar contrato" : "Novo contrato"} description="Quem compra, quanto e até quando. O saldo a carregar aparece na Expedição." saveLabel={contract ? "Salvar contrato" : "Registrar contrato"} saveIcon={FileText} onSave={save} saveDisabled={!valid}>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Comprador" htmlFor="ct-buyer" className="sm:col-span-2">
           <Input id="ct-buyer" className="h-9" value={draft.buyer} onChange={(e) => setDraft({ ...draft, buyer: e.target.value })} placeholder="Cooperativa, cerealista, moinho" autoFocus />
@@ -59,7 +60,7 @@ const ContractDialog = ({ open, onOpenChange, contract }: Props) => {
             </SelectContent>
           </Select>
         </Field>
-        <Field label="Total (t)" htmlFor="ct-total">
+        <Field label="Total vendido (t)" htmlFor="ct-total">
           <Input id="ct-total" className="h-9 tabular-nums" type="number" min={1} step={1} inputMode="decimal" value={draft.totalT} onChange={(e) => setDraft({ ...draft, totalT: e.target.value })} placeholder="600" />
         </Field>
         <Field label="Prazo de entrega" htmlFor="ct-deadline">

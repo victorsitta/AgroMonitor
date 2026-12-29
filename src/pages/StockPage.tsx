@@ -4,7 +4,7 @@
  */
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Download, FileText, Plus, Truck } from "lucide-react";
+import { Download, FileText, Plus, Truck, Warehouse } from "lucide-react";
 import MoreMenu from "@/components/app/MoreMenu";
 import PageHeader from "@/components/app/PageHeader";
 import { BarSpacer, FilterBar, Segmented, SOFT_HOVER, SOFT_ITEMS } from "@/components/silo/ui";
@@ -57,11 +57,18 @@ const StockPage = () => {
     downloadCsv(`movimentos-${todayKey()}`, header, lines);
   };
 
+  /** "Ver movimentos do silo": filtra o caderno e rola até ele */
+  const showMovements = (siloId: string) => {
+    setSiloFilter(siloId);
+    setType("todos");
+    window.setTimeout(() => document.getElementById("movimentos")?.scrollIntoView({ block: "start", behavior: "smooth" }), 50);
+  };
+
   return (
     <div className="space-y-3">
       <PageHeader
         title="Estoque"
-        description={`${tons(stored)} t armazenadas em ${rows.length} silos · ${tons(capacity)} t de capacidade`}
+        description={`${tons(stored)} t armazenadas em ${rows.length} ${rows.length === 1 ? "silo" : "silos"} · ${tons(capacity)} t de capacidade`}
         actions={
           <>
             <Button size="sm" className="h-8" onClick={() => openDialog()}>
@@ -72,8 +79,10 @@ const StockPage = () => {
             </Button>
             <MoreMenu
               items={[
+                { label: "Ver os silos", icon: Warehouse, to: "/dashboard" },
+                { label: "Ir para a expedição", icon: Truck, to: "/dashboard/shipping" },
+                "sep",
                 { label: "Ver relatório", icon: FileText, to: "/dashboard/reports" },
-                { label: "Ir para expedição", icon: Truck, to: "/dashboard/shipping" },
               ]}
             />
           </>
@@ -84,7 +93,7 @@ const StockPage = () => {
 
       <GrainBars items={items} />
 
-      <SiloStockTable rows={rows} lots={lots} now={now} onRegister={openDialog} />
+      <SiloStockTable rows={rows} lots={lots} now={now} onRegister={openDialog} onShowMovements={showMovements} />
 
       <FilterBar>
         <Segmented<TypeFilter>
@@ -130,9 +139,7 @@ const StockPage = () => {
 
       <MovementsTable movements={shown} total={movements.length} onRegister={() => openDialog(siloFilter === "todos" ? undefined : siloFilter)} />
 
-      <p className="text-xs text-muted-foreground">
-        Estoque calculado pelo nível informado de cada silo; a quebra é a diferença entre o que entrou e o que o nível mostra. Dados de exemplo.
-      </p>
+      <p className="text-xs text-muted-foreground">O estoque vem do nível informado de cada silo; a quebra é a diferença entre o que entrou e o que o nível mostra. Lotes e movimentos de exemplo.</p>
 
       <MovementDialog open={dialog.open} onOpenChange={(open) => (open ? openDialog(dialog.siloId) : closeDialog())} items={items} siloId={dialog.siloId} />
     </div>

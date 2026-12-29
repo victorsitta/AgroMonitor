@@ -42,6 +42,20 @@ export const inQuarantine = (a: AgendaItem, day: string) => a.kind === "expurgo"
 
 export const TONE_HEX: Record<Tone, string> = { green: "#0aac23", amber: "#fbb315", red: "#dc3c3d", blue: "#257de0", teal: "#0d9488", slate: "#64748b", gray: "#9ca3af" };
 
+/** fundo tingido + tinta do tipo, para os chips pequenos da grade do mês e da semana (nos dois temas) */
+export const TONE_TINT: Record<Tone, string> = {
+  green: "bg-[#0aac23]/10 text-[#0a6b1a] dark:bg-[#0aac23]/20 dark:text-[#5fd97a]",
+  amber: "bg-[#fbb315]/20 text-[#6b4a00] dark:bg-[#fbb315]/25 dark:text-[#fcd270]",
+  red: "bg-[#dc3c3d]/10 text-[#a01f20] dark:bg-[#dc3c3d]/20 dark:text-[#f28b8b]",
+  blue: "bg-[#257de0]/10 text-[#1a5aa8] dark:bg-[#257de0]/20 dark:text-[#8ec0f5]",
+  teal: "bg-[#0d9488]/10 text-[#0b6b63] dark:bg-[#0d9488]/20 dark:text-[#6fd3c9]",
+  slate: "bg-secondary text-secondary-foreground",
+  gray: "bg-muted text-muted-foreground",
+};
+
+/** texto vermelho de "Atrasado", legível nos dois temas */
+export const LATE_TEXT = "text-[#a01f20] dark:text-[#f28b8b]";
+
 /** título que se escreve sozinho ao escolher o tipo e o silo */
 export function defaultTitle(kind: EventKind, silo?: string) {
   const of = silo ? ` do ${silo}` : "";

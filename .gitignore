@@ -27,3 +27,12 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Supabase local (estado do CLI e segredos das funções)
+supabase/.env.local
+supabase/.temp
+supabase/.branches
+supabase/functions/.env
+
+# página de colar com o endereço do projeto (npm run db:colar)
+supabase/colar/ABRIR.html

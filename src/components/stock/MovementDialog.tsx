@@ -3,7 +3,7 @@
  * do silo e avisa quando a umidade passa do seguro para o grão.
  */
 import { useMemo, useState } from "react";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, Save } from "lucide-react";
 import { toast } from "sonner";
 import Field from "@/components/app/Field";
 import { fmt, Segmented, SOFT_HOVER, SOFT_ITEMS } from "@/components/silo/ui";
@@ -97,10 +97,12 @@ function Form({ items, siloId: initialSilo, onClose }: FormProps) {
         <DialogDescription>Entrada, saída ou acerto de estoque. O nível do silo acompanha.</DialogDescription>
       </div>
 
-      <Segmented<MovementType> label="Tipo" value={type} onChange={setType} options={TYPES.map((t) => ({ value: t, label: MOVEMENT_LABEL[t] }))} />
+      <Field label="Tipo">
+        <Segmented<MovementType> label="Tipo" value={type} onChange={setType} options={TYPES.map((t) => ({ value: t, label: MOVEMENT_LABEL[t] }))} />
+      </Field>
 
       <div className="grid gap-3 border-t-2 border-primary/35 pt-3 sm:grid-cols-2">
-        <Field label="Silo" hint={item ? `${fmtTons(stock)} t de ${fmtTons(item.silo.capacityT)} t · cabem mais ${fmtTons(free)} t` : undefined} className="sm:col-span-2">
+        <Field label="Silo" hint={item ? <span className="whitespace-nowrap tabular-nums">{`${fmtTons(stock)} t de ${fmtTons(item.silo.capacityT)} t · cabem mais ${fmtTons(free)} t`}</span> : undefined} className="sm:col-span-2">
           <Select value={siloId} onValueChange={setSiloId}>
             <SelectTrigger aria-label="Silo" className="h-9">
               <SelectValue placeholder="Escolha o silo" />
@@ -115,19 +117,19 @@ function Form({ items, siloId: initialSilo, onClose }: FormProps) {
           </Select>
         </Field>
 
-        <Field label="Toneladas" htmlFor="mv-tons" error={touched ? error : undefined} hint={type === "ajuste" ? "Positivo soma, negativo tira" : undefined}>
+        <Field label="Toneladas" htmlFor="mv-tons" error={touched ? error : undefined} hint={type === "ajuste" ? "Positivo soma, negativo tira" : type === "entrada" ? "Peso líquido da carga que entrou" : "Peso líquido do ticket da balança"}>
           <Input id="mv-tons" type="number" inputMode="decimal" step={0.1} min={type === "ajuste" ? undefined : 0} value={tonsText} onChange={(e) => setTonsText(e.target.value)} placeholder="0,0" className="h-9 tabular-nums" autoFocus />
         </Field>
         <Field label="Umidade (%)" htmlFor="mv-moisture" hint={item ? `Seguro para ${item.silo.grain}: até ${safeMoisture(item.silo.grain)} %` : undefined}>
           <Input id="mv-moisture" type="number" inputMode="decimal" step={0.1} min={0} max={40} value={moisture} onChange={(e) => setMoisture(e.target.value)} placeholder="13,5" className="h-9 tabular-nums" />
         </Field>
-        <Field label="Impureza (%)" htmlFor="mv-impurity">
+        <Field label="Impureza (%)" htmlFor="mv-impurity" hint="Opcional">
           <Input id="mv-impurity" type="number" inputMode="decimal" step={0.1} min={0} max={20} value={impurity} onChange={(e) => setImpurity(e.target.value)} placeholder="1,0" className="h-9 tabular-nums" />
         </Field>
-        <Field label="Placa" htmlFor="mv-plate">
+        <Field label="Placa" htmlFor="mv-plate" hint="Opcional">
           <Input id="mv-plate" value={plate} onChange={(e) => setPlate(e.target.value.toUpperCase())} placeholder="BRA2E19" maxLength={8} className="h-9 uppercase" />
         </Field>
-        <Field label="Ticket da balança" htmlFor="mv-ticket">
+        <Field label="Ticket da balança" htmlFor="mv-ticket" hint="Opcional">
           <Input id="mv-ticket" value={ticket} onChange={(e) => setTicket(e.target.value)} placeholder="48251" className="h-9 tabular-nums" />
         </Field>
         <Field label="Observação" htmlFor="mv-note" className="sm:col-span-2">
@@ -136,26 +138,28 @@ function Form({ items, siloId: initialSilo, onClose }: FormProps) {
       </div>
 
       {wet && item && (
-        <p role="status" className="flex items-start gap-2 rounded-md bg-[#fbb315]/20 px-2.5 py-1.5 text-sm text-[#6b4a00]">
+        <p role="status" className="flex items-start gap-2 rounded-md bg-[#fbb315]/20 px-2.5 py-1.5 text-sm text-[#6b4a00] dark:bg-[#fbb315]/25 dark:text-[#fcd270]">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-          <span>
-            Umidade acima do seguro para {item.silo.grain}: secar ou aerar antes de guardar.
-          </span>
+          <span>Umidade acima do seguro para {item.silo.grain}: secar ou aerar antes de guardar.</span>
         </p>
       )}
 
       <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t-2 border-primary/35 pt-3">
-        <p className="text-xs text-muted-foreground" aria-live="polite">
-          {item && tons !== undefined && !error
-            ? `Depois: ${fmtTons(Math.max(0, stock + (type === "saida" ? -tons : tons)))} t no ${item.silo.name}`
-            : "Fica no diário do silo."}
+        <p className="text-xs tabular-nums text-muted-foreground" aria-live="polite">
+          {item && tons !== undefined && !error ? (
+            <>
+              Depois: <b className="font-semibold text-foreground">{fmtTons(Math.max(0, stock + (type === "saida" ? -tons : tons)))} t</b> no {item.silo.name}
+            </>
+          ) : (
+            "Fica no diário do silo."
+          )}
         </p>
         <div className="ml-auto flex gap-2">
-          <Button type="button" variant="ghost" size="sm" className={SOFT_HOVER} onClick={onClose}>
+          <Button type="button" variant="ghost" size="sm" className={`h-9 ${SOFT_HOVER}`} onClick={onClose}>
             Cancelar
           </Button>
-          <Button type="submit" size="sm" className="h-8">
-            Salvar
+          <Button type="submit" size="sm" className="h-9">
+            <Save /> Registrar {MOVEMENT_LABEL[type].toLowerCase()}
           </Button>
         </div>
       </div>

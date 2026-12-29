@@ -44,7 +44,7 @@ const ContactDialog = ({ open, onOpenChange, contact }: Props) => {
 
   const errors = {
     name: draft.name.trim() ? undefined : "Diga quem é",
-    phone: draft.phone.trim().length >= 8 ? undefined : "Telefone com DDD",
+    phone: draft.phone.trim().length >= 8 ? undefined : "Telefone com DDD, por exemplo (16) 99999-0000",
     channels: draft.channels.length ? undefined : "Escolha pelo menos um jeito de avisar",
   };
   const invalid = Boolean(errors.name || errors.phone || errors.channels);
@@ -71,12 +71,12 @@ const ContactDialog = ({ open, onOpenChange, contact }: Props) => {
             <Field label="Nome" htmlFor="contact-name" error={tried ? errors.name : undefined}>
               <Input id="contact-name" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} className="h-9" autoFocus />
             </Field>
-            <Field label="Papel" htmlFor="contact-role" hint="Ex.: operador, agrônomo">
-              <Input id="contact-role" value={draft.role} onChange={(e) => setDraft({ ...draft, role: e.target.value })} className="h-9" />
+            <Field label="Papel" htmlFor="contact-role" hint="Por exemplo: operador, agrônomo">
+              <Input id="contact-role" value={draft.role} onChange={(e) => setDraft({ ...draft, role: e.target.value })} placeholder="Operador" className="h-9" />
             </Field>
           </div>
-          <Field label="Telefone" htmlFor="contact-phone" error={tried ? errors.phone : undefined}>
-            <Input id="contact-phone" type="tel" inputMode="tel" placeholder="(00) 90000-0000" value={draft.phone} onChange={(e) => setDraft({ ...draft, phone: e.target.value })} className="h-9" />
+          <Field label="Telefone" htmlFor="contact-phone" hint="Com DDD: é para onde vão o WhatsApp, o SMS e a ligação" error={tried ? errors.phone : undefined}>
+            <Input id="contact-phone" type="tel" inputMode="tel" placeholder="(00) 90000-0000" value={draft.phone} onChange={(e) => setDraft({ ...draft, phone: e.target.value })} className="h-9 tabular-nums" />
           </Field>
           <Field label="Como avisar" error={tried ? errors.channels : undefined}>
             <div className="grid grid-cols-2 gap-x-3 gap-y-1.5">
@@ -92,24 +92,24 @@ const ContactDialog = ({ open, onOpenChange, contact }: Props) => {
               })}
             </div>
           </Field>
-          <Field label="Quando avisar" hint="Avisos críticos vão sempre; 'só de dia' vale para os de atenção.">
+          <Field label="Quando avisar" hint={'Avisos críticos vão sempre; "só de dia" vale para os de atenção.'}>
             <Segmented<Hours>
               label="Horário"
               value={draft.hours}
               onChange={(hours) => setDraft({ ...draft, hours })}
               options={[
-                { value: "sempre", label: "Sempre" },
+                { value: "sempre", label: "A qualquer hora" },
                 { value: "dia", label: "Só de dia" },
               ]}
             />
           </Field>
         </div>
         <DialogFooter>
-          <Button variant="ghost" className={SOFT_HOVER} onClick={() => onOpenChange(false)}>
+          <Button variant="ghost" className={`h-9 ${SOFT_HOVER}`} onClick={() => onOpenChange(false)}>
             Cancelar
           </Button>
-          <Button onClick={save}>
-            <Check /> Salvar
+          <Button className="h-9" onClick={save}>
+            <Check /> {contact ? "Salvar" : "Adicionar contato"}
           </Button>
         </DialogFooter>
       </DialogContent>

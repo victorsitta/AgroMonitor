@@ -1,10 +1,11 @@
 /** expedição: motoristas, contratos e cargas. Carga entregue vira saída de estoque. */
 import { netTons, seedLogistics, type Contract, type Driver, type Load, type LoadStatus, type Logistics, type Ticket } from "@/data/farm";
 import { findSilo, siloName } from "@/data/siloData";
-import { daysBetween, todayKey } from "./dates";
+import { daysBetween, fmtDay, todayKey } from "./dates";
 import { blockingEvent, calendarStore } from "./calendarStore";
+import { isBackendConfigured } from "./backend/status";
 import { log } from "./journal";
-import { addMovement } from "./stockStore";
+import { addMovement, stockStore } from "./stockStore";
 import { createStore, uid } from "./store";
 
 export const logisticsStore = createStore<Logistics>("logistics", seedLogistics);
@@ -30,17 +31,45 @@ export const isOpen = (l: Load) => l.status !== "entregue" && l.status !== "canc
 
 const fmtT = (n: number) => n.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
 
-export function addLoad(load: Omit<Load, "id" | "status" | "updatedAt"> & { status?: LoadStatus }) {
+/** letras e números fáceis de ditar por telefone: sem 0/O/1/I */
+const TOKEN_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+export function newToken(length = 10) {
+  const bytes = new Uint8Array(length);
+  if (typeof crypto !== "undefined" && crypto.getRandomValues) crypto.getRandomValues(bytes);
+  else for (let i = 0; i < length; i++) bytes[i] = Math.floor(Math.random() * 256);
+  let out = "";
+  for (let i = 0; i < length; i++) out += TOKEN_ALPHABET[bytes[i] % TOKEN_ALPHABET.length];
+  return out;
+}
+
+/** o código do link do motorista; cargas salvas antes de existir o link ganham um na hora */
+export function ensureLoadToken(load: Load): string {
+  if (load.token) return load.token;
+  const token = newToken();
+  updateLoad(load.id, { token });
+  return token;
+}
+
+/** com o banco ligado, o link do motorista (`load_links`) acompanha a carga; sem banco, nada a fazer */
+function publishLink(load: Load) {
+  if (!isBackendConfigured()) return;
+  void import("./backend/driver").then((m) => m.publishLoadLink(load)).catch(() => undefined);
+}
+
+export function addLoad(load: Omit<Load, "id" | "status" | "updatedAt" | "token"> & { status?: LoadStatus; token?: string }) {
   const last = logisticsStore.get().loads.reduce((max, l) => Math.max(max, Number(l.id.slice(2)) || 0), 1000);
-  const next: Load = { ...load, id: `C-${last + 1}`, status: load.status ?? "planejada", updatedAt: Date.now() };
+  const next: Load = { ...load, id: `C-${last + 1}`, status: load.status ?? "planejada", token: load.token ?? newToken(), updatedAt: Date.now() };
   logisticsStore.set((s) => ({ ...s, loads: [...s.loads, next] }));
   const contract = logisticsStore.get().contracts.find((c) => c.id === load.contractId);
   log({ siloId: load.siloId, kind: "carga", text: `Carga ${next.id} planejada: ${fmtT(load.plannedT)} t para ${contract?.buyer ?? "destino"}` });
+  publishLink(next);
   return next;
 }
 
 export function updateLoad(id: string, patch: Partial<Load>) {
   logisticsStore.set((s) => ({ ...s, loads: s.loads.map((l) => (l.id === id ? { ...l, ...patch, updatedAt: Date.now() } : l)) }));
+  const next = logisticsStore.get().loads.find((l) => l.id === id);
+  if (next) publishLink(next);
 }
 
 /** muda a situação; "entregue" baixa o estoque com o peso do ticket (ou o planejado) */
@@ -53,7 +82,9 @@ export function setLoadStatus(id: string, status: LoadStatus, ticket?: Ticket) {
   if (status === "entregue") {
     const t = ticket ?? load.ticket;
     const tons = t ? netTons(t) : load.plannedT;
-    addMovement({ type: "saida", siloId: load.siloId, tons, moisture: t?.moisture, impurity: t?.impurity, ticket: t?.number, loadId: id, note: `Carga ${id} para ${contract?.buyer ?? "destino"}` });
+    // a mesma carga nunca baixa o estoque duas vezes (ex.: motorista e fazenda marcando quase juntos)
+    const alreadyOut = stockStore.get().movements.some((m) => m.type === "saida" && m.loadId === id);
+    if (!alreadyOut) addMovement({ type: "saida", siloId: load.siloId, tons, moisture: t?.moisture, impurity: t?.impurity, ticket: t?.number, loadId: id, note: `Carga ${id} para ${contract?.buyer ?? "destino"}` });
     log({ siloId: load.siloId, kind: "carga", text: `Carga ${id} entregue: ${fmtT(tons)} t para ${contract?.buyer ?? "destino"}` });
   } else if (status === "cancelada") {
     log({ siloId: load.siloId, kind: "carga", text: `Carga ${id} cancelada` });
@@ -136,7 +167,7 @@ export function suggestDrivers(day: string, loads: Load[], drivers: Driver[], to
       const reason = cnhExpired
         ? "CNH vencida"
         : away
-          ? driver.note ?? `Fora até ${driver.unavailableUntil}`
+          ? driver.note ?? `Fora até ${fmtDay(driver.unavailableUntil!)}`
           : tripsLeft === 0
             ? `Já tem ${loadsThatDay.length} ${loadsThatDay.length > 1 ? "cargas" : "carga"} nesse dia`
             : `${driver.vehicle.type} de ${driver.vehicle.capacityT} t · ${tripsLeft} ${tripsLeft > 1 ? "viagens cabem" : "viagem cabe"} no dia`;
@@ -148,7 +179,7 @@ export function suggestDrivers(day: string, loads: Load[], drivers: Driver[], to
 /** motivo pelo qual essa carga não deveria sair hoje, se houver */
 export function loadWarning(load: Load, drivers: Driver[]) {
   const block = blockingEvent(calendarStore.get(), load.siloId, load.day);
-  if (block) return `${siloName(load.siloId)} em carência de expurgo até ${block.untilDay ?? block.day}: não expedir`;
+  if (block) return `${siloName(load.siloId)} em carência de expurgo até ${fmtDay(block.untilDay ?? block.day)}: não expedir`;
   const silo = findSilo(load.siloId);
   const driver = drivers.find((d) => d.id === load.driverId);
   if (driver && load.plannedT > driver.vehicle.capacityT) return `${fmtT(load.plannedT)} t passam da capacidade do ${driver.vehicle.type} (${driver.vehicle.capacityT} t)`;

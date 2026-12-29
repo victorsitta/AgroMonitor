@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Download, MessageCircle, Send } from "lucide-react";
 import MoreMenu from "@/components/app/MoreMenu";
 import PageHeader from "@/components/app/PageHeader";
+import CalibrationPanel from "@/components/equipment/CalibrationPanel";
 import GatewayPanel from "@/components/equipment/GatewayPanel";
 import HelpPanel from "@/components/equipment/HelpPanel";
 import NodesTable from "@/components/equipment/NodesTable";
@@ -22,12 +23,12 @@ import { useSiloItems, type SiloItem } from "@/lib/siloStore";
 import { usePageTitle } from "@/lib/usePageTitle";
 import { cn } from "@/lib/utils";
 
-function downloadSensors(items: SiloItem[]) {
+function downloadSensors(items: SiloItem[], now: number) {
   const rows = items.flatMap((item) => {
     const node = nodes.find((n) => n.siloId === item.silo.id);
-    return item.evaluation.points.map((p) => sensorRow(item, node?.id ?? "", p));
+    return item.evaluation.points.map((p) => sensorRow(item, node?.id ?? "", p, now));
   });
-  downloadCsv("sensores-exemplo", ["Silo", "Módulo", "Cabo", "Altura (m)", "Situação", "Última leitura"], rows);
+  downloadCsv("sensores-exemplo", ["Silo", "Módulo", "Cabo", "Altura (m)", "Temperatura", "Umidade", "Última leitura"], rows);
 }
 
 const EquipmentPage = () => {
@@ -40,7 +41,7 @@ const EquipmentPage = () => {
     <div className="space-y-3">
       <PageHeader
         title="Equipamentos"
-        description="central, módulos dos silos, cabos e sensores"
+        description="A central, o módulo de cada silo, os cabos e os sensores: o que está enviando e o que precisa de atenção."
         actions={
           <>
             <Button asChild size="sm" className="h-8">
@@ -51,15 +52,16 @@ const EquipmentPage = () => {
             <Button size="sm" variant="outline" className={cn("h-8", SOFT_HOVER)} onClick={() => sendTestAlert(contacts)}>
               <Send /> Testar aviso
             </Button>
-            <MoreMenu items={[{ label: "Baixar lista de sensores (CSV)", icon: Download, onSelect: () => downloadSensors(items) }]} />
+            <MoreMenu items={[{ label: "Baixar lista de sensores (CSV)", icon: Download, onSelect: () => downloadSensors(items, now) }]} />
           </>
         }
       />
-      <GatewayPanel items={items} contacts={contacts.length} />
+      <GatewayPanel items={items} contacts={contacts.length} now={now} />
       <NodesTable items={items} />
-      <ProblemSensors items={items} />
+      <ProblemSensors items={items} now={now} />
+      <CalibrationPanel items={items} now={now} />
       <HelpPanel />
-      <p className="text-xs text-muted-foreground">Equipamento de exemplo. Os números de sinal e bateria são ilustrativos.</p>
+      <p className="text-xs text-muted-foreground">Equipamento de exemplo: sinal, bateria e calibrações são ilustrativos.</p>
     </div>
   );
 };

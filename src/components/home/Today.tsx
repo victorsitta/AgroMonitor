@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { CalendarDays, Check, ChevronRight } from "lucide-react";
+import { ArrowUpRight, CalendarDays, Check } from "lucide-react";
 import Chip, { type Tone } from "@/components/app/Chip";
 import Empty from "@/components/app/Empty";
 import Panel from "@/components/silo/Panel";
@@ -24,28 +24,33 @@ const Today = () => {
       icon={CalendarDays}
       title="Hoje"
       side={
-        <Link to="/dashboard/calendar" className="flex items-center gap-0.5 text-xs font-medium text-primary hover:underline">
-          Agenda <ChevronRight className="h-3.5 w-3.5" aria-hidden />
+        <Link to="/dashboard/calendar" className="flex items-center gap-0.5 text-xs font-semibold text-primary hover:underline">
+          Agenda <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
         </Link>
       }
-      bodyClassName="px-3 py-1"
+      bodyClassName={shown.length ? "px-3 py-1" : ""}
     >
       {shown.length === 0 ? (
-        <Empty icon={Check} title="Nada marcado" text="Use a agenda para vistorias, expurgo e manutenção." className="px-0 py-3" />
+        <Empty icon={Check} title="Nada marcado" text="Use a agenda para vistorias, expurgo e manutenção." />
       ) : (
         <ul className="divide-y divide-primary/25">
           {shown.map((a) => {
             const isLate = a.day < today && a.kind !== "expurgo";
+            const to = a.load ? `/dashboard/shipping?carga=${a.load.id}` : `/dashboard/calendar?dia=${a.day}`;
             return (
-              <li key={a.id} className="flex min-w-0 items-center gap-2 py-1.5 text-sm">
-                <span className={cn("w-16 shrink-0 text-xs tabular-nums", isLate ? "font-semibold text-[#a01f20]" : "text-muted-foreground")}>
-                  {isLate ? "Atrasado" : a.day === today ? (a.time ?? "Hoje") : relativeDay(a.day)}
-                </span>
-                <span className="min-w-0 flex-1 truncate">
-                  <span className="font-medium">{a.title}</span>
-                  <span className="text-muted-foreground"> · {a.siloLabel}</span>
-                </span>
-                <Chip tone={KIND_TONE[a.kind]} className="shrink-0">{a.load ? STATUS_LABEL[a.load.status] : AGENDA_KIND_LABEL[a.kind]}</Chip>
+              <li key={a.id}>
+                <Link to={to} className="-mx-3 flex min-w-0 items-center gap-2 px-3 py-1.5 text-sm outline-none transition-colors hover:bg-primary/[0.04] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+                  <span className={cn("w-16 shrink-0 text-xs tabular-nums", isLate ? "font-semibold text-[#a01f20] dark:text-[#f28b8b]" : "text-muted-foreground")}>
+                    {isLate ? "Atrasado" : a.day === today ? (a.time ?? "Hoje") : relativeDay(a.day)}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate">
+                    <span className="font-medium">{a.title}</span>
+                    <span className="text-muted-foreground"> · {a.siloLabel}</span>
+                  </span>
+                  <Chip tone={KIND_TONE[a.kind]} className="shrink-0">
+                    {a.load ? STATUS_LABEL[a.load.status] : AGENDA_KIND_LABEL[a.kind]}
+                  </Chip>
+                </Link>
               </li>
             );
           })}

@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { FileText, Lock, ShieldCheck } from "lucide-react";
+import { ArrowLeft, FileText, Lock, ShieldCheck } from "lucide-react";
+import { usePageTitle } from "@/lib/usePageTitle";
 import Navbar from "@/components/landing/Navbar";
 import Footer from "@/components/landing/Footer";
 import { CNPJ, CNPJ_EXAMPLE, WHATSAPP_LABEL } from "@/components/landing/company";
@@ -31,7 +32,7 @@ const SECTIONS = [
     sub: "O combinado entre você e a AgroMonitor.",
     parts: [
       ["O serviço", "Enviamos o kit de monitoramento e acompanhamos as leituras dos silos, com aviso no WhatsApp quando uma temperatura passa do limite configurado."],
-      ["O que é seu", "O kit é seu depois de pago. A instalação é feita por você com o nosso guia; a parte dentro do silo, por um técnico habilitado da sua escolha."],
+      ["O que é seu", "O kit é seu depois de pago. A central e o módulo você monta com o nosso guia; os cabos dentro do silo são colocados por um técnico habilitado da sua escolha."],
       ["A mensalidade", "Cobrada por silo, mês a mês, sem fidelidade. Pode encerrar quando quiser; o acompanhamento para no fim do mês pago."],
       ["Limites", "O serviço apoia a sua decisão. Não substitui a inspeção, o responsável técnico nem as normas de segurança. Falhas de rede ou de energia na fazenda podem atrasar leituras e avisos."],
       ["Mudanças", "Se os termos mudarem, avisamos pelo WhatsApp e pelo e-mail cadastrado com pelo menos 30 dias de antecedência."],
@@ -53,6 +54,8 @@ const SECTIONS = [
 
 const Legal = () => {
   const { hash } = useLocation();
+  const current = SECTIONS.find((s) => `#${s.id}` === hash);
+  usePageTitle(current ? current.title : "Privacidade, termos e segurança");
 
   useEffect(() => {
     const el = hash && document.getElementById(hash.slice(1));
@@ -72,8 +75,15 @@ const Legal = () => {
                 <Icon size={16} aria-hidden="true" /> {title}
               </Link>
             ))}
+            <Link to="/">
+              <ArrowLeft size={16} aria-hidden="true" /> Voltar ao site
+            </Link>
           </nav>
-          <p className="lp-legal-when">Atualizado em {UPDATED}.<br />AgroMonitor{!CNPJ_EXAMPLE && `, CNPJ ${CNPJ}`}.<br />Dúvidas: WhatsApp {WHATSAPP_LABEL}.</p>
+          <p className="lp-legal-when">
+            Atualizado em {UPDATED}.<br />
+            AgroMonitor{!CNPJ_EXAMPLE && `, CNPJ ${CNPJ}`}.<br />
+            Dúvidas: WhatsApp {WHATSAPP_LABEL}.
+          </p>
         </aside>
         <div className="lp-legal-body">
           {SECTIONS.map(({ id, icon: Icon, title, sub, parts }) => (

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Ban, LayoutGrid, LineChart, SlidersHorizontal, Table2 } from "lucide-react";
+import { ArrowLeft, ArrowUpDown, Ban, LayoutGrid, LineChart, PackageOpen, SlidersHorizontal, Table2, Warehouse, Wind, Wrench } from "lucide-react";
+import Chip from "@/components/app/Chip";
 import ViewSwitch from "@/components/app/ViewSwitch";
 import CareButton from "@/components/alerts/CareButton";
 import AerationPanel from "@/components/silo/AerationPanel";
@@ -13,8 +14,11 @@ import SiloMap from "@/components/silo/SiloMap";
 import SiloMenu from "@/components/silo/SiloMenu";
 import { ago, BarDivider, BarSpacer, FilterBar, fmt, GrainChip, LEVEL_COLOR, Segmented, SituationBadge } from "@/components/silo/ui";
 import { Button } from "@/components/ui/button";
-import { findSilo, silos, STATE_LABEL, type Silo } from "@/data/siloData";
+import { MEASURE_LIST, MEASURES } from "@/components/silo/measures";
+import { useAuth } from "@/context/AuthContext";
+import { findSilo, silos, STATE_LABEL, type Measure, type Silo, type SiloState } from "@/data/siloData";
 import { buildAlerts } from "@/lib/alerts";
+import { setJournalUser } from "@/lib/journal";
 import { describe, situationOf } from "@/lib/siloRules";
 import { evaluateNow, tonsAt, useSiloSettings } from "@/lib/siloStore";
 import { usePageTitle } from "@/lib/usePageTitle";
@@ -29,6 +33,32 @@ const TABS: { value: Tab; label: string }[] = [
   { value: "diario", label: "Diário" },
 ];
 
+/** selo do estado do silo, só quando não é o comum (armazenando) */
+const STATE_CHIP: Record<Exclude<SiloState, "armazenando">, { icon: typeof Ban; tone: "red" | "amber" | "slate" }> = {
+  expurgo: { icon: Ban, tone: "red" },
+  manutencao: { icon: Wrench, tone: "amber" },
+  movimentando: { icon: ArrowUpDown, tone: "slate" },
+  vazio: { icon: PackageOpen, tone: "slate" },
+};
+
+/** valor com unidade pequena ao lado, sem quebrar linha */
+function Fact({ name, value, unit, of }: { name: string; value: string; unit?: string; of?: string }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-xs text-muted-foreground">{name}</dt>
+      <dd className="flex items-baseline gap-1 whitespace-nowrap text-sm font-semibold leading-tight tabular-nums md:text-base">
+        {value}
+        {(of || unit) && (
+          <span className="text-xs font-medium text-muted-foreground">
+            {of ? `de ${of} ` : ""}
+            {unit}
+          </span>
+        )}
+      </dd>
+    </div>
+  );
+}
+
 function SiloView({ silo }: { silo: Silo }) {
   usePageTitle(silo.name);
   const [now] = useState(() => Date.now());
@@ -41,6 +71,11 @@ function SiloView({ silo }: { silo: Silo }) {
   const [period, setPeriod] = useState(PERIODS[1]);
   const [table, setTable] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [measure, setMeasure] = useState<Measure>((MEASURE_LIST.find((m) => m === params.get("medida")) as Measure | undefined) ?? "temp");
+
+  // quem está logado assina o que registrar no diário
+  const { user } = useAuth();
+  useEffect(() => setJournalUser(user?.email), [user?.email]);
 
   // no celular a fila de silos rola: mostra o atual
   const current = useRef<HTMLAnchorElement>(null);
@@ -57,21 +92,13 @@ function SiloView({ silo }: { silo: Silo }) {
   const [alert] = useMemo(() => buildAlerts([item], now, []), [item, now]);
   const selected = evaluation.points.find((p) => p.id === picked) ?? evaluation.worst ?? evaluation.hottest ?? evaluation.points[0];
   const lastAge = Math.min(...evaluation.points.map((p) => p.ageMin));
-
-  const facts: [string, string][] = [
-    ["Mais quente", evaluation.hottest ? `${fmt(evaluation.hottest.value)} °C` : "–"],
-    ["Média do grão", evaluation.average !== undefined ? `${fmt(evaluation.average)} °C` : "–"],
-    ["Quantidade", `${tonsAt(silo, settings).toLocaleString("pt-BR")} de ${silo.capacityT.toLocaleString("pt-BR")} t`],
-    ["Nível", state === "vazio" ? "–" : `${fmt(level)} de ${silo.height} m`],
-    ["Estado", STATE_LABEL[state]],
-    ["Aeração", aerating ? "Ligada" : "Desligada"],
-  ];
+  const stateChip = state !== "armazenando" ? STATE_CHIP[state] : undefined;
 
   return (
     <div className="space-y-3">
       <nav aria-label="Silos" className="-mx-4 flex items-center gap-1 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:px-0 print:hidden">
-        <Link to="/dashboard" className="mr-2 inline-flex shrink-0 items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-          <ArrowLeft className="h-4 w-4" /> Início
+        <Link to="/dashboard" className="mr-2 inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-1.5 text-sm text-muted-foreground outline-none transition-colors hover:bg-primary/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+          <ArrowLeft className="h-4 w-4" aria-hidden /> Início
         </Link>
         {silos.map((s) => (
           <Link
@@ -80,8 +107,8 @@ function SiloView({ silo }: { silo: Silo }) {
             to={`/dashboard/silos/${s.id}`}
             aria-current={s.id === silo.id ? "page" : undefined}
             className={cn(
-              "flex h-7 shrink-0 items-center gap-1.5 rounded-md border px-2 text-xs font-medium transition-colors",
-              s.id === silo.id ? "border-primary bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:border-primary/50 hover:text-foreground",
+              "flex h-7 shrink-0 items-center gap-1.5 rounded-md border px-2 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+              s.id === silo.id ? "border-primary bg-primary text-primary-foreground" : "border-primary/30 bg-card text-muted-foreground hover:border-primary/60 hover:bg-primary/[0.04] hover:text-foreground",
             )}
           >
             {s.name} <span className={cn("font-normal", s.id === silo.id ? "text-primary-foreground/80" : "text-muted-foreground")}>{s.grain}</span>
@@ -91,15 +118,25 @@ function SiloView({ silo }: { silo: Silo }) {
 
       <section className="relative overflow-hidden rounded-lg border border-primary/40 bg-card" aria-label="Situação do silo">
         <span aria-hidden className="absolute inset-y-3 left-2 w-1 rounded-full" style={{ backgroundColor: noReading ? "hsl(var(--muted-foreground))" : LEVEL_COLOR[evaluation.level] }} />
-        <div className="grid gap-x-6 gap-y-3 py-3 pl-5 pr-3 lg:grid-cols-[1fr_auto]">
+        <div className="grid gap-x-6 gap-y-3 py-3 pl-5 pr-3 lg:grid-cols-[minmax(0,1fr)_auto]">
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <GrainChip grain={silo.grain} />
               <h1 className="text-xl font-semibold leading-tight tracking-tight">
                 {silo.name} <span className="font-medium text-muted-foreground">{silo.grain}</span>
               </h1>
               <SituationBadge situation={situation} />
-              <span className="text-xs text-muted-foreground">Leitura {ago(lastAge)}</span>
+              {stateChip && (
+                <Chip tone={stateChip.tone} icon={stateChip.icon}>
+                  {STATE_LABEL[state]}
+                </Chip>
+              )}
+              {aerating && (
+                <Chip tone="green" icon={Wind}>
+                  Aerando
+                </Chip>
+              )}
+              <span className="text-xs text-muted-foreground">leitura {ago(lastAge)}</span>
             </div>
             <p className="mt-1 text-sm">
               <b className="font-semibold">{advice.title}.</b> <span className="text-muted-foreground">{advice.detail}</span>
@@ -128,13 +165,11 @@ function SiloView({ silo }: { silo: Silo }) {
             <SiloMenu silo={silo} settings={settings} evaluation={evaluation} alert={alert} />
           </div>
 
-          <dl className="col-span-full grid grid-cols-3 gap-y-2 border-t-2 border-primary pt-2.5 md:grid-cols-6 md:divide-x-2 md:divide-primary/35 md:[&>div+div]:pl-4">
-            {facts.map(([name, value]) => (
-              <div key={name} className="min-w-0">
-                <dt className="text-xs text-muted-foreground">{name}</dt>
-                <dd className="text-sm font-semibold tabular-nums md:text-base">{value}</dd>
-              </div>
-            ))}
+          <dl className="col-span-full grid grid-cols-2 gap-x-4 gap-y-2 border-t-2 border-primary pt-2.5 sm:grid-cols-4 sm:divide-x-2 sm:divide-primary/35 sm:[&>div+div]:pl-4">
+            <Fact name="Mais quente" value={evaluation.hottest ? fmt(evaluation.hottest.value) : "–"} unit={evaluation.hottest ? "°C" : undefined} />
+            <Fact name="Média do grão" value={evaluation.average !== undefined ? fmt(evaluation.average) : "–"} unit={evaluation.average !== undefined ? "°C" : undefined} />
+            <Fact name="Quantidade" value={tonsAt(silo, settings).toLocaleString("pt-BR")} of={silo.capacityT.toLocaleString("pt-BR")} unit="t" />
+            <Fact name="Nível do grão" value={state === "vazio" ? "–" : fmt(level)} of={state === "vazio" ? undefined : String(silo.height)} unit={state === "vazio" ? undefined : "m"} />
           </dl>
         </div>
       </section>
@@ -145,6 +180,12 @@ function SiloView({ silo }: { silo: Silo }) {
           <>
             <BarDivider />
             <Segmented label="Período" value={period.label} onChange={(label) => setPeriod(PERIODS.find((p) => p.label === label)!)} options={PERIODS.map((p) => ({ value: p.label, label: p.label }))} />
+          </>
+        )}
+        {tab === "mapa" && (
+          <>
+            <BarDivider />
+            <ViewSwitch<Measure> label="Medida" value={measure} onChange={setMeasure} options={MEASURE_LIST.map((m) => ({ value: m, label: MEASURES[m].label, icon: MEASURES[m].icon }))} />
           </>
         )}
         {(tab === "mapa" || tab === "historico") && (
@@ -164,10 +205,10 @@ function SiloView({ silo }: { silo: Silo }) {
       </FilterBar>
 
       {tab === "mapa" && (
-        <div className="grid gap-3 lg:grid-cols-[1.35fr_1fr]">
-          <SiloMap silo={silo} settings={settings} evaluation={evaluation} selected={selected.id} onSelect={setPicked} table={table} />
-          <div className="flex flex-col gap-3">
-            <PointPanel silo={silo} point={selected} now={now} />
+        <div className="grid gap-3 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+          <SiloMap silo={silo} settings={settings} evaluation={evaluation} selected={selected.id} onSelect={setPicked} table={table} measure={measure} now={now} />
+          <div className="flex min-w-0 flex-col gap-3">
+            <PointPanel silo={silo} point={selected} now={now} measure={measure} />
             <AirNow silo={silo} now={now} />
           </div>
         </div>

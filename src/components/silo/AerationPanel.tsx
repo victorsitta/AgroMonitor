@@ -4,8 +4,9 @@
  */
 import { useMemo } from "react";
 import { Area, AreaChart, CartesianGrid, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { Ban, Clock, Fan, ThermometerSun, Wind } from "lucide-react";
+import { Ban, Clock, Fan, Thermometer, ThermometerSun, Wind } from "lucide-react";
 import Chip from "@/components/app/Chip";
+import Empty from "@/components/app/Empty";
 import Stat from "@/components/app/Stat";
 import { Button } from "@/components/ui/button";
 import { aerations, airSample, HOUR, type Silo } from "@/data/siloData";
@@ -13,8 +14,10 @@ import { fmtDateTime } from "@/lib/dates";
 import { useJournal } from "@/lib/journal";
 import type { Evaluation } from "@/lib/siloRules";
 import { updateSilo, type SiloSettings } from "@/lib/siloStore";
+import { useWeather, weatherAt, weatherSourceLabel } from "@/lib/weather";
 import Panel from "./Panel";
-import { ChartTip, fmt, LEVEL_COLOR, niceAxis } from "./ui";
+import { ChartTip, fmt, LEVEL_COLOR, niceAxis, SOFT_HOVER } from "./ui";
+import { cn } from "@/lib/utils";
 
 export const AERATION_RULE = { coolerBy: 3, maxHumidity: 75 };
 
@@ -43,20 +46,31 @@ export function aerationVerdict(settings: SiloSettings, evaluation: Evaluation, 
 }
 
 const AerationPanel = ({ silo, settings, evaluation, now }: Props) => {
-  const air = airSample(now, silo, 0);
+  const weather = useWeather();
+  const real = weather.status === "ok" ? weather.forecast : undefined;
+  const nowReal = weatherAt(real, now);
+  const sample = airSample(now, silo, 0);
+  // o ar de fora agora: previsão do tempo quando a fazenda tem lugar; senão o exemplo
+  const air = nowReal ? { tempOut: nowReal.temp, humOut: Math.round(nowReal.hum) } : { tempOut: sample.tempOut, humOut: sample.humOut };
   const verdict = aerationVerdict(settings, evaluation, air);
   const avg = evaluation.average;
 
-  // as próximas 24 h seguem o padrão dos últimos dias: é estimativa, não previsão do tempo
+  // as próximas 24 h: previsão real hora a hora; sem ela, o padrão dos últimos dias (estimativa)
   const forecast = useMemo(
     () =>
       Array.from({ length: 25 }, (_, i) => {
-        const s = airSample(now, silo, -i);
+        const at = now + i * HOUR;
+        const w = weatherAt(real, at);
+        const s = w ? { at, tempOut: w.temp, humOut: Math.round(w.hum) } : (() => {
+          const e = airSample(now, silo, -i);
+          return { at: e.at, tempOut: e.tempOut, humOut: e.humOut };
+        })();
         const good = avg !== undefined && avg - s.tempOut >= AERATION_RULE.coolerBy && s.humOut <= AERATION_RULE.maxHumidity;
         return { ...s, good };
       }),
-    [now, silo, avg],
+    [now, silo, avg, real],
   );
+  const usingReal = Boolean(nowReal);
   const windows = forecast.reduce<{ from: number; to: number }[]>((acc, s, i) => {
     if (!s.good) return acc;
     const last = acc[acc.length - 1];
@@ -86,7 +100,7 @@ const AerationPanel = ({ silo, settings, evaluation, now }: Props) => {
           <span className="flex items-center gap-2">
             {settings.aerating && <Chip tone="green" icon={Wind}>Ligada</Chip>}
             {verdict.kind !== "bloqueado" && verdict.kind !== "nao-precisa" && (
-              <Button size="sm" className="h-7" variant={settings.aerating ? "outline" : "default"} onClick={() => updateSilo(silo.id, { aerating: !settings.aerating })}>
+              <Button size="sm" className={cn("h-8", settings.aerating && SOFT_HOVER)} variant={settings.aerating ? "outline" : "default"} onClick={() => updateSilo(silo.id, { aerating: !settings.aerating })}>
                 <Wind /> {settings.aerating ? "Marcar desligada" : "Marcar ligada"}
               </Button>
             )}
@@ -118,11 +132,11 @@ const AerationPanel = ({ silo, settings, evaluation, now }: Props) => {
 
         <div className="mt-3 grid grid-cols-3 gap-2">
           <Stat icon={ThermometerSun} label="Ar de fora" value={fmt(air.tempOut)} unit="°C" hint={`${air.humOut} % de umidade`} />
-          <Stat label="Grão (média)" value={avg !== undefined ? fmt(avg) : "–"} unit="°C" hint={evaluation.hottest ? `mais quente ${fmt(evaluation.hottest.value)} °C` : "sem medição"} />
-          <Stat label="Diferença" value={avg !== undefined ? fmt(avg - air.tempOut) : "–"} unit="°C" hint={`precisa de ${AERATION_RULE.coolerBy} °C`} color={avg !== undefined ? (avg - air.tempOut >= AERATION_RULE.coolerBy ? LEVEL_COLOR.normal : LEVEL_COLOR.atencao) : undefined} />
+          <Stat icon={Thermometer} label="Grão (média)" value={avg !== undefined ? fmt(avg) : "–"} unit="°C" hint={evaluation.hottest ? `mais quente ${fmt(evaluation.hottest.value)} °C` : "sem medição"} />
+          <Stat icon={Wind} label="Diferença" value={avg !== undefined ? fmt(avg - air.tempOut) : "–"} unit="°C" hint={`precisa de ${AERATION_RULE.coolerBy} °C`} color={avg !== undefined ? (avg - air.tempOut >= AERATION_RULE.coolerBy ? LEVEL_COLOR.normal : LEVEL_COLOR.atencao) : undefined} />
         </div>
 
-        <h4 className="mt-3 text-xs font-semibold text-muted-foreground">Próximas 24 h (estimativa pelo padrão dos últimos dias)</h4>
+        <h4 className="mt-3 text-xs font-semibold text-muted-foreground">Próximas 24 h ({usingReal ? weatherSourceLabel(weather) : "estimativa pelo padrão dos últimos dias · previsão de exemplo"})</h4>
         <div role="img" aria-label="Temperatura do ar nas próximas 24 horas, com as janelas boas para aerar" className="relative mt-1 min-h-[180px] flex-1">
           <ResponsiveContainer className="!absolute inset-0">
             <AreaChart data={forecast} margin={{ top: 8, right: 8, bottom: 0, left: -20 }}>
@@ -141,20 +155,26 @@ const AerationPanel = ({ silo, settings, evaluation, now }: Props) => {
         </div>
         <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
           <span aria-hidden className="h-3 w-3 rounded-sm" style={{ backgroundColor: `${LEVEL_COLOR.normal}40` }} /> horas boas para aerar
+          {!usingReal && weather.status !== "carregando" && <span className="ml-auto">{weatherSourceLabel(weather)}</span>}
         </p>
       </Panel>
 
-      <Panel icon={Clock} title="Registro da aeração" side={<span className="text-xs text-muted-foreground">{fmt(hours30d, 0)} h em 30 dias</span>} bodyClassName="px-3 py-1">
+      <Panel icon={Clock} title="Registro da aeração" side={<span className="whitespace-nowrap text-xs text-muted-foreground tabular-nums">{fmt(hours30d, 0)} h em 30 dias</span>} bodyClassName="flex flex-col" className="lg:self-start">
         {runs.length === 0 && journal.length === 0 ? (
-          <p className="py-3 text-sm text-muted-foreground">Nenhuma aeração registrada neste silo.</p>
+          <Empty icon={Fan} title="Nenhuma aeração registrada" text="Quando a central vir o ventilador ligado, ou você marcar aqui, aparece nesta lista." />
         ) : (
-          <ul className="divide-y divide-primary/25 text-sm">
+          <ul className="divide-y divide-primary/25 px-3 text-sm">
             {runs.map((r) => (
-              <li key={r.from} className="py-2">
-                <p className="font-medium">
-                  {fmtDateTime(r.from)} → {fmtDateTime(r.to)}
-                </p>
-                <p className="text-xs text-muted-foreground">{fmt((r.to - r.from) / HOUR, 0)} h ligada · registro da central</p>
+              <li key={r.from} className="flex items-center gap-3 py-2">
+                <span className="min-w-0 flex-1">
+                  <span className="block font-medium tabular-nums">
+                    {fmtDateTime(r.from)} → {fmtDateTime(r.to)}
+                  </span>
+                  <span className="block text-xs text-muted-foreground">registro da central</span>
+                </span>
+                <span className="whitespace-nowrap text-sm font-semibold tabular-nums">
+                  {fmt((r.to - r.from) / HOUR, 0)} <span className="text-xs font-medium text-muted-foreground">h</span>
+                </span>
               </li>
             ))}
             {journal.map((j) => (
@@ -167,7 +187,9 @@ const AerationPanel = ({ silo, settings, evaluation, now }: Props) => {
             ))}
           </ul>
         )}
-        <p className="border-t border-primary/40 py-2 text-xs text-muted-foreground">Regra de exemplo: ar {AERATION_RULE.coolerBy} °C mais frio que o grão e umidade até {AERATION_RULE.maxHumidity} %. A validar com um agrônomo.</p>
+        <p className="mt-auto border-t-2 border-primary/35 px-3 py-2 text-xs text-muted-foreground">
+          Regra de exemplo: ar {AERATION_RULE.coolerBy} °C mais frio que o grão e umidade até {AERATION_RULE.maxHumidity} %. A validar com um agrônomo.
+        </p>
       </Panel>
     </div>
   );

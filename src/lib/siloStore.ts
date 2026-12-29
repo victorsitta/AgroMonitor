@@ -73,7 +73,7 @@ export function useSilos(): Silo[] {
   return useMemo(() => [...silos], [version]);
 }
 
-const slug = (name: string) =>
+export const slug = (name: string) =>
   name
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
@@ -217,5 +217,7 @@ export function buildItems(now: number, settings: AllSettings = siloStore.get(),
 export function useSiloItems(now: number) {
   const settings = useSiloSettings();
   const { limits } = useSettings();
-  return useMemo(() => buildItems(now, settings, limits), [now, settings, limits]);
+  // silos criados/removidos e leituras reais chegando mudam a versão da lista
+  const version = useSyncExternalStore(subscribeSilos, silosVersion);
+  return useMemo(() => buildItems(now, settings, limits), [now, settings, limits, version]);
 }

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ArrowUpDown, Ban, PackageOpen, Warehouse, Wind, Wrench } from "lucide-react";
+import { ArrowUpDown, Ban, Check, PackageOpen, Warehouse, Wind, Wrench, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -34,15 +34,15 @@ function Form({ silo, onClose }: { silo: Silo; onClose: () => void }) {
     <div className="grid sm:grid-cols-[15rem_1fr]">
       <div className="relative flex items-center justify-center bg-muted/60 p-4 sm:border-r-2 sm:border-primary/35">
         <SiloDiagram silo={silo} settings={shown} evaluation={evaluation} className="max-h-48 w-full sm:max-h-80" />
-        <span className="absolute left-3 top-3 rounded bg-card px-2 py-1 text-xs font-semibold tabular-nums shadow-sm">
-          {tonsAt(silo, draft)} de {silo.capacityT} t
+        <span className="absolute left-3 top-3 whitespace-nowrap rounded border border-primary/30 bg-card px-2 py-1 text-xs font-semibold tabular-nums shadow-sm">
+          {tonsAt(silo, draft).toLocaleString("pt-BR")} <span className="font-medium text-muted-foreground">de {silo.capacityT.toLocaleString("pt-BR")} t</span>
         </span>
       </div>
 
       <div className="flex flex-col gap-4 p-4 sm:p-5">
         <div className="border-b-2 border-primary pb-2.5 pr-8">
           <DialogTitle className="text-lg">Atualizar {silo.name}</DialogTitle>
-          <DialogDescription>O estado e o nível mudam o que gera alerta.</DialogDescription>
+          <DialogDescription>O estado e o nível mudam o que gera aviso.</DialogDescription>
         </div>
 
         <div role="radiogroup" aria-label="Estado do silo" className="grid grid-cols-6 gap-1.5">
@@ -57,9 +57,9 @@ function Form({ silo, onClose }: { silo: Silo; onClose: () => void }) {
                 aria-checked={on}
                 onClick={() => setDraft({ ...draft, state: s })}
                 className={cn(
-                  "flex min-h-14 flex-col items-center justify-center gap-1 rounded-md border px-1 py-1.5 text-center text-xs font-medium leading-tight outline-none transition-colors hover:border-primary/60 focus-visible:ring-2 focus-visible:ring-ring",
+                  "flex min-h-14 flex-col items-center justify-center gap-1 rounded-md border border-primary/30 px-1 py-1.5 text-center text-xs font-medium leading-tight outline-none transition-colors hover:border-primary/60 hover:bg-primary/[0.04] focus-visible:ring-2 focus-visible:ring-ring",
                   i < 3 ? "col-span-2" : "col-span-3",
-                  on && "border-primary bg-primary/10",
+                  on && "border-primary bg-primary/10 font-semibold",
                 )}
               >
                 <Icon className={cn("h-4 w-4", on ? "text-primary" : "text-muted-foreground")} aria-hidden />
@@ -91,11 +91,11 @@ function Form({ silo, onClose }: { silo: Silo; onClose: () => void }) {
             {describe(evaluation, draft.state).title}
           </p>
           <div className="ml-auto flex gap-2">
-            <Button variant="ghost" size="sm" className={SOFT_HOVER} onClick={onClose}>
-              Cancelar
+            <Button variant="outline" size="sm" className={cn("h-9", SOFT_HOVER)} onClick={onClose}>
+              <X /> Cancelar
             </Button>
-            <Button size="sm" onClick={save}>
-              Salvar
+            <Button size="sm" className="h-9" onClick={save}>
+              <Check /> Salvar silo
             </Button>
           </div>
         </div>

@@ -1,5 +1,6 @@
 /** motorista e o caminhão dele: o que a sugestão "quem leva mais" precisa saber */
 import { useEffect, useState } from "react";
+import { UserRound } from "lucide-react";
 import { toast } from "sonner";
 import Field from "@/components/app/Field";
 import { SOFT_ITEMS } from "@/components/silo/ui";
@@ -86,7 +87,7 @@ const DriverDialog = ({ open, onOpenChange, driver }: Props) => {
   };
 
   return (
-    <FormDialog open={open} onOpenChange={onOpenChange} title={driver ? `Editar ${driver.name}` : "Novo motorista"} description="Capacidade e ciclo definem quanto ele consegue levar num dia." onSave={save} saveDisabled={!valid}>
+    <FormDialog open={open} onOpenChange={onOpenChange} title={driver ? `Editar ${driver.name}` : "Novo motorista"} description="Capacidade e ciclo definem quanto ele consegue levar num dia." saveLabel={driver ? "Salvar motorista" : "Cadastrar motorista"} saveIcon={UserRound} onSave={save} saveDisabled={!valid}>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Nome" htmlFor="dr-name">
           <Input id="dr-name" className="h-9" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} autoFocus />
@@ -117,10 +118,10 @@ const DriverDialog = ({ open, onOpenChange, driver }: Props) => {
         <Field label="Capacidade (t)" htmlFor="dr-cap">
           <Input id="dr-cap" className="h-9 tabular-nums" type="number" min={1} step={0.5} inputMode="decimal" value={draft.capacityT} onChange={(e) => setDraft({ ...draft, capacityT: e.target.value })} />
         </Field>
-        <Field label="Ciclo de uma viagem (h)" htmlFor="dr-cycle" hint="Ida, descarga e volta. Num dia de 12 h cabem 12 ÷ ciclo viagens.">
+        <Field label="Ciclo de uma viagem (h)" htmlFor="dr-cycle" hint={cycleHours > 0 ? `Ida, descarga e volta: cabem ${Math.max(1, Math.floor(12 / cycleHours))} ${Math.max(1, Math.floor(12 / cycleHours)) === 1 ? "viagem" : "viagens"} num dia de 12 h` : "Ida, descarga e volta"}>
           <Input id="dr-cycle" className="h-9 tabular-nums" type="number" min={1} step={0.5} inputMode="decimal" value={draft.cycleHours} onChange={(e) => setDraft({ ...draft, cycleHours: e.target.value })} />
         </Field>
-        <Field label="Indisponível até" htmlFor="dr-away" hint="Opcional: viagem longa, folga, oficina.">
+        <Field label="Fora até" htmlFor="dr-away" hint="Opcional: viagem longa, folga, oficina">
           <Input id="dr-away" className="h-9 tabular-nums" type="date" value={draft.unavailableUntil} onChange={(e) => setDraft({ ...draft, unavailableUntil: e.target.value })} />
         </Field>
         <Field label="Observação" htmlFor="dr-note" className="sm:col-span-2">

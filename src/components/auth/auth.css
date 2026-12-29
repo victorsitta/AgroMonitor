@@ -11,7 +11,13 @@
 .auth-sub { font-size: 1rem; line-height: 1.5; color: var(--soft); }
 
 .auth-fields { display: grid; gap: 0.9rem; margin-top: 1.6rem; }
-.auth-field label { display: block; margin-bottom: 0.35rem; font-size: 0.8rem; font-weight: 600; color: var(--soft); }
+.auth-field-top { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.35rem; }
+.auth-field label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--soft); }
+.auth-link { flex-shrink: 0; white-space: nowrap; font-size: 0.78rem; font-weight: 600; color: var(--green); border-radius: 6px; }
+.auth-link:hover { text-decoration: underline; text-underline-offset: 4px; }
+.lp .auth-link:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+.auth-caps { margin: 0.35rem 0 0; font-size: 0.74rem; font-weight: 600; color: #8a5a00; }
+.auth-caps::before { content: "⇪ "; }
 .auth-field > div { position: relative; }
 .auth-field input { display: block; width: 100%; height: 52px; padding: 0 1rem; border: 1.5px solid rgba(96, 52, 20, 0.2); border-radius: 14px; background: #fff; color: var(--text); font-size: 0.95rem; font-weight: 500; transition: border-color 0.2s, box-shadow 0.2s; }
 .auth-field input::placeholder { color: #9aa79f; font-weight: 400; }
@@ -19,8 +25,8 @@
 .lp .auth-field input:focus { outline: none; border-color: var(--green); box-shadow: 0 0 0 4px rgba(13, 124, 79, 0.13); }
 .auth-field input:-webkit-autofill { -webkit-box-shadow: 0 0 0 100px #fff inset; -webkit-text-fill-color: var(--text); }
 .auth-field.password input { padding-right: 3rem; }
-.auth-field button { position: absolute; right: 0.4rem; top: 50%; transform: translateY(-50%); width: 38px; height: 38px; display: grid; place-items: center; border-radius: 10px; color: var(--soft); transition: background 0.2s, color 0.2s; }
-.auth-field button:hover { color: var(--text); background: #f3ede4; }
+.auth-eye { position: absolute; right: 0.4rem; top: 50%; transform: translateY(-50%); width: 38px; height: 38px; display: grid; place-items: center; border-radius: 10px; color: var(--soft); transition: background 0.2s, color 0.2s; }
+.auth-eye:hover { color: var(--text); background: #f3ede4; }
 .auth-field.bad input { border-color: var(--red); background: #fdf1ef; }
 .lp .auth-field.bad input:focus { border-color: var(--red); box-shadow: 0 0 0 4px rgba(190, 50, 30, 0.14); }
 
@@ -28,17 +34,30 @@
 .auth-strength { display: flex; align-items: center; gap: 4px; margin-top: -0.3rem; }
 .auth-strength i { flex: 1; height: 3px; border-radius: 3px; background: rgba(96, 52, 20, 0.14); transition: background 0.25s; }
 .auth-strength i.on { background: var(--green); }
+.auth-strength.level-1 i.on { background: #d99a06; }
+.auth-strength.level-2 i.on { background: #6fae2a; }
 .auth-strength span { min-width: 10.5rem; padding-left: 0.5rem; text-align: right; font-size: 0.74rem; color: var(--soft); }
 
 /* o lugar do erro já existe, para o botão não pular */
-.auth-error { min-height: 1.6rem; padding: 0.3rem 0 0.2rem; font-size: 0.8rem; color: var(--red); }
+.auth-error { min-height: 1.6rem; padding: 0.3rem 0 0.2rem; font-size: 0.8rem; line-height: 1.35; color: var(--red); }
+.auth-error.ok { color: var(--green); }
 .auth-submit { display: flex; align-items: center; justify-content: center; width: 100%; height: 54px; border-radius: 14px; background: #0b6040; color: #fff; font-size: 0.98rem; font-weight: 600; box-shadow: 0 18px 34px -20px rgba(11, 96, 64, 0.9); transition: background 0.2s, transform 0.2s; }
 .auth-submit:hover { background: #094d33; transform: translateY(-1px); }
 .auth-submit:disabled { opacity: 0.7; cursor: wait; transform: none; }
 .auth-spin { animation: auth-spin 0.8s linear infinite; }
 @keyframes auth-spin { to { transform: rotate(360deg); } }
 
+.auth-note { margin: 0.8rem 0 0; font-size: 0.76rem; line-height: 1.45; color: var(--soft); }
+.auth-note a { font-weight: 600; color: var(--green); text-decoration: underline; text-underline-offset: 3px; }
+.auth-or { display: flex; align-items: center; gap: 0.8rem; margin: 1rem 0 0.8rem; font-size: 0.74rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--soft); }
+.auth-or::before, .auth-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.auth-ghost { display: flex; align-items: center; justify-content: center; gap: 0.5rem; width: 100%; height: 50px; border: 1.5px solid rgba(13, 124, 79, 0.35); border-radius: 14px; background: rgba(255, 255, 255, 0.7); color: var(--green); font-size: 0.92rem; font-weight: 600; transition: background 0.2s, border-color 0.2s, transform 0.2s; }
+.auth-ghost:hover { background: #fff; border-color: var(--green); transform: translateY(-1px); }
+.auth-ghost:disabled { opacity: 0.7; cursor: wait; transform: none; }
+.lp .auth-ghost:focus-visible, .lp .auth-submit:focus-visible { outline: 3px solid rgba(13, 124, 79, 0.45); outline-offset: 2px; }
 .auth-other { margin-top: 1.3rem; font-size: 0.9rem; color: var(--soft); }
+.auth-other button { font: inherit; font-weight: 700; color: var(--green); }
+.auth-other button:hover { text-decoration: underline; text-underline-offset: 4px; }
 .auth-other a { font-weight: 700; color: var(--green); }
 .auth-other a:hover { text-decoration: underline; text-underline-offset: 4px; }
 
@@ -73,6 +92,7 @@
   .auth-fields { margin-top: 1rem; }
   .auth-field input { height: 48px; }
   .auth-submit { height: 50px; }
+  .auth-ghost { height: 46px; }
   .auth-other { text-align: center; }
 }
 /* notebook baixo: tudo encolhe um pouco para caber */
@@ -92,5 +112,5 @@
 @media (prefers-reduced-motion: reduce) {
   .auth-box, .auth-show nav b { animation: none; }
   .auth-photos img { transition: none; transform: none; }
-  .auth-submit:hover { transform: none; }
+  .auth-submit:hover, .auth-ghost:hover { transform: none; }
 }

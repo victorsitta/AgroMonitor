@@ -1,18 +1,16 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowDownUp, Copy, Download, Eye, MoreVertical, RotateCcw, SlidersHorizontal, Truck, Wind } from "lucide-react";
+import { ArrowDownUp, Copy, Download, Eye, RotateCcw, SlidersHorizontal, Truck, Wind } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import MoreMenu, { type MenuItem } from "@/components/app/MoreMenu";
 import { markSeen, reopenAlert } from "@/components/alerts/CareButton";
-import type { Silo } from "@/data/siloData";
+import { pointReading, type Silo } from "@/data/siloData";
 import type { AlertItem } from "@/lib/alerts";
 import { downloadCsv } from "@/lib/csv";
 import { describe, LEVEL_LABEL, situationOf, type Evaluation } from "@/lib/siloRules";
 import { updateSilo, type SiloSettings } from "@/lib/siloStore";
-import { cn } from "@/lib/utils";
 import SiloDialog from "./SiloDialog";
-import { fmt, SOFT_HOVER, SOFT_ITEMS } from "./ui";
+import { fmt } from "./ui";
 
 interface Props {
   silo: Silo;
@@ -46,68 +44,53 @@ async function copy(props: Props) {
 }
 
 function download({ silo, evaluation }: Props) {
+  const now = Date.now();
   const rows = evaluation.points.map((p) => {
     const measured = p.kind === "ok" || p.kind === "defeito";
     const status = p.kind === "acima-do-grao" ? "acima do grão" : p.kind === "mudo" ? "sem sinal" : LEVEL_LABEL[p.level];
-    return [p.cableLabel, p.height, measured ? fmt(p.value) : "", measured ? fmt(p.value24h) : "", measured ? fmt(p.value7d) : "", status];
+    const reading = pointReading(now, silo, p.cable, p.index);
+    return [
+      p.cableLabel,
+      p.height,
+      measured ? fmt(p.value) : "",
+      measured ? fmt(p.value24h) : "",
+      measured ? fmt(p.value7d) : "",
+      measured && reading.moisture !== undefined ? fmt(reading.moisture) : "",
+      measured && reading.co2 !== undefined ? reading.co2 : "",
+      status,
+    ];
   });
-  downloadCsv(`${silo.id}-leituras-exemplo`, ["Cabo", "Altura (m)", "Agora (°C)", "Há 24 h (°C)", "Há 7 dias (°C)", "Situação"], rows);
+  downloadCsv(`${silo.id}-leituras-exemplo`, ["Cabo", "Altura (m)", "Agora (°C)", "Há 24 h (°C)", "Há 7 dias (°C)", "Umidade (%)", "CO₂ (ppm)", "Situação"], rows);
 }
 
-/** as ações menos usadas do silo, iguais em todas as telas */
+/** as ações menos usadas do silo, iguais em todas as telas: o mesmo menu de 3 pontinhos da plataforma */
 const SiloMenu = (props: Props) => {
   const { silo, settings, alert, className } = props;
   const navigate = useNavigate();
   const [editing, setEditing] = useState(false);
   const fumigating = settings.state === "expurgo";
+
+  const items: (MenuItem | "sep")[] = [
+    ...(alert?.status === "aberto" ? [{ label: "Marcar aviso como visto", icon: Eye, onSelect: () => markSeen(alert) } as MenuItem, "sep" as const] : []),
+    ...(alert?.status === "resolvido" && alert.active ? [{ label: "Reabrir aviso", icon: RotateCcw, onSelect: () => reopenAlert(alert) } as MenuItem, "sep" as const] : []),
+    { label: "Atualizar estado e nível", icon: SlidersHorizontal, onSelect: () => setEditing(true) },
+    {
+      label: fumigating ? "Aeração bloqueada no expurgo" : settings.aerating ? "Marcar aeração desligada" : "Marcar aeração ligada",
+      icon: Wind,
+      disabled: fumigating,
+      onSelect: () => updateSilo(silo.id, { aerating: !settings.aerating }),
+    },
+    "sep",
+    { label: "Planejar carga deste silo", icon: Truck, onSelect: () => navigate(`/dashboard/shipping?novo=1&silo=${silo.id}`) },
+    { label: "Registrar entrada ou saída", icon: ArrowDownUp, onSelect: () => navigate(`/dashboard/stock?novo=1&silo=${silo.id}`) },
+    "sep",
+    { label: "Copiar aviso", icon: Copy, onSelect: () => copy(props) },
+    { label: "Baixar leituras", icon: Download, onSelect: () => download(props) },
+  ];
+
   return (
     <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" className={cn("h-8 w-8 shrink-0 text-muted-foreground", SOFT_HOVER, className)} aria-label={`Mais ações do ${silo.name}`}>
-            <MoreVertical />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className={cn("w-60 [&_svg]:mr-2.5 [&_svg]:h-4 [&_svg]:w-4 [&_svg]:text-muted-foreground", SOFT_ITEMS)}>
-          {alert?.status === "aberto" && (
-            <>
-              <DropdownMenuItem onSelect={() => markSeen(alert)}>
-                <Eye /> Marcar aviso como visto
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-            </>
-          )}
-          {alert?.status === "resolvido" && alert.active && (
-            <>
-              <DropdownMenuItem onSelect={() => reopenAlert(alert)}>
-                <RotateCcw /> Reabrir aviso
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-            </>
-          )}
-          <DropdownMenuItem onSelect={() => setEditing(true)}>
-            <SlidersHorizontal /> Atualizar estado e nível
-          </DropdownMenuItem>
-          <DropdownMenuItem disabled={fumigating} onSelect={() => updateSilo(silo.id, { aerating: !settings.aerating })}>
-            <Wind />
-            {fumigating ? "Aeração bloqueada no expurgo" : settings.aerating ? "Marcar aeração desligada" : "Marcar aeração ligada"}
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={() => navigate(`/dashboard/shipping?novo=1&silo=${silo.id}`)}>
-            <Truck /> Planejar carga deste silo
-          </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => navigate(`/dashboard/stock?novo=1&silo=${silo.id}`)}>
-            <ArrowDownUp /> Registrar entrada ou saída
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={() => copy(props)}>
-            <Copy /> Copiar aviso
-          </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => download(props)}>
-            <Download /> Baixar leituras
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <MoreMenu items={items} title={silo.name} label={`Mais ações do ${silo.name}`} className={className} />
       <SiloDialog silo={silo} open={editing} onOpenChange={setEditing} />
     </>
   );

@@ -18,7 +18,7 @@ interface Props<T extends string> {
 
 function ViewSwitch<T extends string>({ label, value, options, onChange, className }: Props<T>) {
   return (
-    <div role="radiogroup" aria-label={label} className={cn("inline-flex overflow-hidden rounded-md border border-primary/40 bg-card divide-x divide-primary/35", className)}>
+    <div role="radiogroup" aria-label={label} className={cn("surface inline-flex overflow-hidden rounded-md border border-primary/40 bg-card divide-x divide-primary/35", className)}>
       {options.map((o) => {
         const on = o.value === value;
         return (

@@ -34,14 +34,19 @@ export function useAuthForm<T extends Record<string, string>>(
       return;
     }
 
+    await run(() => send(values));
+  };
+
+  /** envia qualquer ação de entrada (o formulário ou o botão de exemplo) e vai para o painel se der certo */
+  const run = async (action: () => Promise<{ error: string | null }>) => {
     setLoading(true);
-    const result = await send(values);
+    const result = await action();
     setLoading(false);
     if (result.error) setError({ message: result.error });
     else navigate("/dashboard");
   };
 
-  return { values, bind, submit, loading, error: error?.message ?? "" };
+  return { values, bind, submit, run, loading, error: error?.message ?? "" };
 }
 
 export const validEmail = (email: string) => /^\S+@\S+\.\S+$/.test(email);

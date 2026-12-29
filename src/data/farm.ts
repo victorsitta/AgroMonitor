@@ -21,16 +21,38 @@ export interface Contact {
   hours: "sempre" | "dia";
 }
 
+export interface FarmInfo {
+  name: string;
+  city: string;
+  state: string;
+  /** coordenadas para a previsão do tempo (Open-Meteo); sem elas a previsão é de exemplo */
+  lat?: number;
+  lon?: number;
+  /** nome do lugar que a busca devolveu ("Ribeirão Preto, SP") */
+  place?: string;
+}
+
+/** limites de CO₂ no grão (ppm); a umidade segura vem de cada grão (data/grains) */
+export interface GasLimits {
+  co2Attention: number;
+  co2Critical: number;
+}
+
+export const DEFAULT_GAS_LIMITS: GasLimits = { co2Attention: 1500, co2Critical: 3000 };
+
 export interface Settings {
-  farm: { name: string; city: string; state: string };
+  farm: FarmInfo;
   contacts: Contact[];
   limits: Record<string, GrainLimits>;
+  /** pode faltar em configurações salvas antes: use `gasLimitsOf(settings)` */
+  gasLimits?: GasLimits;
   connection: { network: "4G" | "Wi-Fi" | "Rádio"; intervalMin: number; keepDays: number };
   notify: { dailySummary: boolean; dailyAt: string; attentionAtNight: boolean; sound: boolean };
 }
 
 export const seedSettings = (): Settings => ({
   farm: { name: "Fazenda Santa Luzia", city: "Ribeirão Preto", state: "SP" },
+  gasLimits: { ...DEFAULT_GAS_LIMITS },
   contacts: [
     { id: "c1", name: "Você", role: "Dono", phone: "(00) 90000-0001", channels: ["whatsapp", "ligacao"], hours: "sempre" },
     { id: "c2", name: "Carlos Mendes", role: "Operador", phone: "(00) 90000-0002", channels: ["whatsapp", "sms"], hours: "sempre" },
@@ -67,6 +89,10 @@ export interface Contract {
   grain: string;
   totalT: number;
   deadline: string;
+  /** onde descarrega, para a rota do motorista e o mapa da Expedição */
+  lat?: number;
+  lon?: number;
+  place?: string;
 }
 
 export type LoadStatus = "planejada" | "aguardando" | "carregando" | "saiu" | "entregue" | "cancelada";
@@ -91,6 +117,8 @@ export interface Load {
   ticket?: Ticket;
   note?: string;
   updatedAt: number;
+  /** código do link do motorista (/carga/:token); 10 letras e números sem 0/O/1/I */
+  token: string;
 }
 
 export interface Logistics {
@@ -110,25 +138,25 @@ export const seedLogistics = (): Logistics => {
     { id: "d5", name: "Rogério Alves", phone: "(00) 90000-0105", cnhUntil: addDays(T, 18), vehicle: { plate: "PQR3S55", type: "Carreta", capacityT: 30 }, tripsSeason: 21, tonsSeason: 600, cycleHours: 8 },
   ];
   const contracts: Contract[] = [
-    { id: "k1", buyer: "Cooperativa Vale Verde", city: "Uberaba, MG", grain: "Soja", totalT: 600, deadline: addDays(T, 12) },
-    { id: "k2", buyer: "Cerealista Boa Safra", city: "Ribeirão Preto, SP", grain: "Milho", totalT: 400, deadline: addDays(T, 20) },
-    { id: "k3", buyer: "Moinho São Jorge", city: "Franca, SP", grain: "Trigo", totalT: 300, deadline: addDays(T, 25) },
+    { id: "k1", buyer: "Cooperativa Vale Verde", city: "Uberaba, MG", grain: "Soja", totalT: 600, deadline: addDays(T, 12), lat: -19.7472, lon: -47.9381, place: "Uberaba, MG" },
+    { id: "k2", buyer: "Cerealista Boa Safra", city: "Araraquara, SP", grain: "Milho", totalT: 400, deadline: addDays(T, 20), lat: -21.7946, lon: -48.1758, place: "Araraquara, SP" },
+    { id: "k3", buyer: "Moinho São Jorge", city: "Franca, SP", grain: "Trigo", totalT: 300, deadline: addDays(T, 25), lat: -20.5386, lon: -47.4006, place: "Franca, SP" },
   ];
   const ticket = (number: string, grossKg: number, tareKg: number, moisture: number, impurity: number): Ticket => ({ number, grossKg, tareKg, moisture, impurity });
   const at = (daysAgo: number, hour: number) => now - daysAgo * 24 * HOUR + (hour - 12) * HOUR;
   const loads: Load[] = [
-    { id: "C-1041", day: addDays(T, -6), period: "manha", siloId: "silo-e", contractId: "k1", driverId: "d1", plannedT: 37, status: "entregue", ticket: ticket("48211", 52340, 15420, 13.2, 1.1), updatedAt: at(6, 15) },
-    { id: "C-1042", day: addDays(T, -6), period: "tarde", siloId: "silo-e", contractId: "k1", driverId: "d2", plannedT: 30, status: "entregue", ticket: ticket("48212", 44900, 14980, 13.1, 1.0), updatedAt: at(6, 19) },
-    { id: "C-1043", day: addDays(T, -4), period: "manha", siloId: "silo-e", contractId: "k1", driverId: "d3", plannedT: 48, status: "entregue", ticket: ticket("48230", 62110, 14300, 13.4, 1.2), updatedAt: at(4, 16) },
-    { id: "C-1044", day: addDays(T, -2), period: "manha", siloId: "silo-c", contractId: "k2", driverId: "d1", plannedT: 37, status: "entregue", ticket: ticket("48251", 52100, 15420, 13.9, 0.8), updatedAt: at(2, 14) },
-    { id: "C-1045", day: addDays(T, -2), period: "tarde", siloId: "silo-e", contractId: "k1", driverId: "d4", plannedT: 14, status: "entregue", ticket: ticket("48252", 22780, 8900, 13.3, 1.0), updatedAt: at(2, 17) },
-    { id: "C-1046", day: T, period: "manha", siloId: "silo-e", contractId: "k1", driverId: "d1", plannedT: 37, status: "saiu", note: "Saiu às 06:40", updatedAt: at(0, 7) },
-    { id: "C-1047", day: T, period: "tarde", siloId: "silo-c", contractId: "k2", driverId: "d2", plannedT: 30, status: "carregando", updatedAt: at(0, 13) },
-    { id: "C-1048", day: T, period: "tarde", siloId: "silo-e", contractId: "k1", driverId: "d5", plannedT: 30, status: "aguardando", updatedAt: at(0, 11) },
-    { id: "C-1049", day: addDays(T, 1), period: "manha", siloId: "silo-e", contractId: "k1", driverId: "d3", plannedT: 48, status: "planejada", updatedAt: at(1, 9) },
-    { id: "C-1050", day: addDays(T, 1), period: "tarde", siloId: "silo-c", contractId: "k2", driverId: "d4", plannedT: 14, status: "planejada", updatedAt: at(1, 9) },
-    { id: "C-1051", day: addDays(T, 3), period: "manha", siloId: "silo-e", contractId: "k1", plannedT: 37, status: "planejada", note: "Falta definir o motorista", updatedAt: at(1, 9) },
-    { id: "C-1052", day: addDays(T, 6), period: "manha", siloId: "silo-b", contractId: "k3", driverId: "d1", plannedT: 37, status: "planejada", updatedAt: at(1, 9) },
+    { id: "C-1041", day: addDays(T, -6), period: "manha", siloId: "silo-e", contractId: "k1", driverId: "d1", plannedT: 37, status: "entregue", ticket: ticket("48211", 52340, 15420, 13.2, 1.1), token: "MLIMA1041X", updatedAt: at(6, 15) },
+    { id: "C-1042", day: addDays(T, -6), period: "tarde", siloId: "silo-e", contractId: "k1", driverId: "d2", plannedT: 30, status: "entregue", ticket: ticket("48212", 44900, 14980, 13.1, 1.0), token: "JSOUZ1042X", updatedAt: at(6, 19) },
+    { id: "C-1043", day: addDays(T, -4), period: "manha", siloId: "silo-e", contractId: "k1", driverId: "d3", plannedT: 48, status: "entregue", ticket: ticket("48230", 62110, 14300, 13.4, 1.2), token: "EPERE1043X", updatedAt: at(4, 16) },
+    { id: "C-1044", day: addDays(T, -2), period: "manha", siloId: "silo-c", contractId: "k2", driverId: "d1", plannedT: 37, status: "entregue", ticket: ticket("48251", 52100, 15420, 13.9, 0.8), token: "MLIMA1044X", updatedAt: at(2, 14) },
+    { id: "C-1045", day: addDays(T, -2), period: "tarde", siloId: "silo-e", contractId: "k1", driverId: "d4", plannedT: 14, status: "entregue", ticket: ticket("48252", 22780, 8900, 13.3, 1.0), token: "ARAMO1045X", updatedAt: at(2, 17) },
+    { id: "C-1046", day: T, period: "manha", siloId: "silo-e", contractId: "k1", driverId: "d1", plannedT: 37, status: "saiu", note: "Saiu às 06:40", token: "MLIMA1046X", updatedAt: at(0, 7) },
+    { id: "C-1047", day: T, period: "tarde", siloId: "silo-c", contractId: "k2", driverId: "d2", plannedT: 30, status: "carregando", token: "JSOUZ1047X", updatedAt: at(0, 13) },
+    { id: "C-1048", day: T, period: "tarde", siloId: "silo-e", contractId: "k1", driverId: "d5", plannedT: 30, status: "aguardando", token: "RALVE1048X", updatedAt: at(0, 11) },
+    { id: "C-1049", day: addDays(T, 1), period: "manha", siloId: "silo-e", contractId: "k1", driverId: "d3", plannedT: 48, status: "planejada", token: "EPERE1049X", updatedAt: at(1, 9) },
+    { id: "C-1050", day: addDays(T, 1), period: "tarde", siloId: "silo-c", contractId: "k2", driverId: "d4", plannedT: 14, status: "planejada", token: "ARAMO1050X", updatedAt: at(1, 9) },
+    { id: "C-1051", day: addDays(T, 3), period: "manha", siloId: "silo-e", contractId: "k1", plannedT: 37, status: "planejada", note: "Falta definir o motorista", token: "SEMMT1051X", updatedAt: at(1, 9) },
+    { id: "C-1052", day: addDays(T, 6), period: "manha", siloId: "silo-b", contractId: "k3", driverId: "d1", plannedT: 37, status: "planejada", token: "MLIMA1052X", updatedAt: at(1, 9) },
   ];
   return { drivers, contracts, loads };
 };

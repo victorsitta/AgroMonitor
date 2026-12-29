@@ -1,3 +1,12 @@
+/* o grão: palha clara no claro, palha escura no escuro */
+.diagram-grain {
+  fill: #efe3cf;
+}
+
+.dark .diagram-grain {
+  fill: #4a3f2a;
+}
+
 .diagram-fan {
   animation: diagram-fan 1.1s linear infinite;
 }

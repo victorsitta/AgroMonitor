@@ -21,10 +21,17 @@ Ver também: [regras de alerta](12-regras-de-alerta.md) · [parte técnica](13-t
 11. **Botões iguais em toda tela e toda linha:** uma ação principal, uma secundária e o resto no menu "Mais ações" (3 pontinhos). Filtros juntos numa barra; troca de visualização com botões de ícone em cima (Mês / Semana / Lista, Diagrama / Tabela).
 12. **Tudo se encaixa:** carga entregue baixa o estoque e o nível do silo; estoque e cargas aparecem no calendário; limite por grão muda os alertas; silo criado em Configurações aparece em todas as telas.
 13. **O sininho** abre um resumo dos avisos abertos; cada um leva direto ao aviso em Alertas.
+14. **Busca em toda tela:** o campo da barra de cima pesquisa enquanto digita (silos, avisos, cargas, motoristas, contratos, agenda e telas), com filtro por tipo embaixo do campo; `Ctrl+K` abre a mesma busca em janela de atalho.
+15. **Listas compridas têm páginas:** toda tabela ou lista com mais de 10 itens ganha "1 2 3 4" com setas embaixo (`Pager`), com "x–y de N".
+16. **Modo claro, escuro ou automático** (menu da conta), instalável no celular (PWA) e avisa quando está sem internet; uma tela de erro que diz o que fazer, nunca tela branca.
+17. **Menu lateral recolhível** (só ícones) no computador; a escolha fica guardada.
+18. **Cada tamanho de tela tem o seu jeito:** no celular as tabelas viram cartões e as ações principais ficam numa barra embaixo; no tablet as colunas secundárias somem; no computador tudo aparece. Nada pode empurrar a página para o lado.
+19. **Área do motorista** é uma página pública pelo link da carga, sem login: só a carga dele, um botão grande para a próxima etapa, posição opcional. A fazenda acompanha em Expedição › Rota.
+20. **Acabamento único pelo kit:** botão principal com relevo e que afunda ao clicar, secundário claro com borda verde, cabeçalho de painel e de tabela tingidos, campos com anel verde macio no foco, diálogo com cabeçalho e rodapé marcados, estado vazio em quadro tracejado dizendo o que fazer. Tudo isso vem de `src/components/app`, `src/components/ui` e `src/index.css` (só dentro de `.app`); uma tela nunca refaz isso por conta própria.
 
 ## Menu
 
-- **Computador (barra lateral):** Monitoramento: Início · Alertas — Operação: Estoque · Expedição · Calendário — Gestão: Relatórios · Equipamentos · Configurações
+- **Computador (barra lateral, recolhível):** Monitoramento: Início · Alertas — Operação: Estoque · Expedição · Calendário — Gestão: Relatórios · Equipamentos · Configurações — embaixo: Suporte e situação da central. **Barra de cima:** nome da fazenda, busca, selo "Dados de exemplo"/"Ao vivo", sininho, conta (aparência, instalar, suporte, sair).
 - **Celular (barra embaixo):** Início · Alertas · Expedição · Calendário · Mais (o resto)
 - **Silo:** abre ao tocar no silo, em qualquer tela. **Cadastro de silos:** Configurações › Fazenda e silos (também pelo atalho em "Seus silos" no Início).
 

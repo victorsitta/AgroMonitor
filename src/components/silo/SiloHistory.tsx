@@ -1,7 +1,11 @@
 import { useMemo, type ReactNode } from "react";
 import { Area, AreaChart, CartesianGrid, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Cloud, Droplets, Table2, Thermometer, ThermometerSun, type LucideIcon } from "lucide-react";
+import { DataTable, Td, Th, THead, Tr } from "@/components/app/Table";
+import { safeMoisture } from "@/data/grains";
 import { aerations, airSample, pointReading, type Silo } from "@/data/siloData";
+import { gasLimitsOf } from "@/lib/settingsStore";
+import { MOISTURE_CRITICAL_OVER, moistureInRange } from "@/lib/siloRules";
 import { limitsFor } from "@/lib/siloStore";
 import Panel from "./Panel";
 import { ChartTip, fmt, niceAxis } from "./ui";
@@ -17,6 +21,7 @@ export type Period = (typeof PERIODS)[number];
 
 const BLUE = "#257de0";
 const ORANGE = "#f47230";
+const PURPLE = "#5c4298";
 
 const mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length;
 const round1 = (n: number) => Math.round(n * 10) / 10;
@@ -29,11 +34,18 @@ function buildSeries(now: number, silo: Silo, level: number, hours: number, step
     const end = (count - 1 - i) * step;
     const offsets = Array.from({ length: Math.min(step, 6) }, (_, k) => end + (k * step) / Math.min(step, 6));
     const air = offsets.map((h) => airSample(now, silo, h));
-    const temps = inGrain.map((p) => pointReading(now, silo, p.ci, p.pi, end).value);
+    const readings = inGrain.map((p) => pointReading(now, silo, p.ci, p.pi, end));
+    const temps = readings.map((r) => r.value);
+    // umidade fora da faixa é sensor estragado, não grão molhado
+    const moist = readings.map((r) => r.moisture).filter((m): m is number => m !== undefined && moistureInRange(m));
+    const co2s = readings.map((r) => r.co2).filter((c): c is number => c !== undefined);
     return {
       at: airSample(now, silo, end).at,
       max: temps.length ? round1(Math.max(...temps)) : undefined,
       avg: temps.length ? round1(mean(temps)) : undefined,
+      moistAvg: moist.length ? round1(mean(moist)) : undefined,
+      moistMax: moist.length ? round1(Math.max(...moist)) : undefined,
+      co2Grain: co2s.length ? Math.round(Math.max(...co2s)) : undefined,
       co2: Math.round(mean(air.map((a) => a.co2))),
       tempIn: round1(mean(air.map((a) => a.tempIn))),
       tempOut: round1(mean(air.map((a) => a.tempOut))),
@@ -61,9 +73,10 @@ interface ChartProps {
   aerated: { from: number; to: number }[];
   limits?: { value: number; label: string }[];
   note?: ReactNode;
+  className?: string;
 }
 
-function Chart({ icon, title, unit, data, series, tick, aerated, limits = [], note }: ChartProps) {
+function Chart({ icon, title, unit, data, series, tick, aerated, limits = [], note, className }: ChartProps) {
   const start = data[0].at;
   const end = data[data.length - 1].at;
   const values = data.flatMap((d) => series.map((s) => d[s.key])).filter((v): v is number => v !== undefined);
@@ -87,9 +100,10 @@ function Chart({ icon, title, unit, data, series, tick, aerated, limits = [], no
         )
       }
       bodyClassName="flex flex-col p-3"
+      className={className}
     >
       {!axis ? (
-        <p className="py-16 text-center text-sm text-muted-foreground">Nenhum ponto dentro do grão neste nível.</p>
+        <p className="flex min-h-[172px] items-center justify-center text-center text-sm text-muted-foreground">Nenhum ponto dentro do grão neste nível.</p>
       ) : (
         <div className="relative min-h-[172px] flex-1">
           <ResponsiveContainer className="!absolute inset-0">
@@ -148,46 +162,50 @@ const SiloHistory = ({ silo, level, now, period, table }: HistoryProps) => {
     new Date(at).toLocaleString("pt-BR", period.hours === 24 ? { hour: "2-digit", minute: "2-digit" } : { day: "2-digit", month: "2-digit" });
   const shared = { data, tick, aerated };
   const LIMITS = limitsFor(silo.grain);
+  const safe = safeMoisture(silo.grain);
+  const gas = gasLimitsOf();
 
   return (
     <>
       {table ? (
-        <Panel icon={Table2} title="Leituras do período" bodyClassName="max-h-[32rem] overflow-auto px-3 py-1">
-          <table className="w-full text-right text-sm tabular-nums">
-            <thead>
-              <tr className="border-b-2 border-primary/40 text-muted-foreground">
-                {["Quando", "Máx. °C", "Média °C", "CO₂ ppm", "Ar dentro °C", "Ar fora °C", "Umid. dentro %", "Umid. fora %"].map((h) => (
-                  <th key={h} className="px-2 py-2 font-medium first:text-left">
+        <Panel icon={Table2} title="Leituras do período" side={<span className="text-xs text-muted-foreground tabular-nums">{data.length} linhas · {period.label}</span>} bodyClassName="max-h-[32rem] overflow-auto">
+          <DataTable dense>
+            <THead>
+              <tr className="[&>th]:sticky [&>th]:top-0 [&>th]:bg-card">
+                <Th>Quando</Th>
+                {["Máx. °C", "Média °C", "Umid. grão %", "CO₂ grão ppm", "CO₂ topo ppm", "Ar dentro °C", "Ar fora °C", "Umid. dentro %", "Umid. fora %"].map((h) => (
+                  <Th key={h} right>
                     {h}
-                  </th>
+                  </Th>
                 ))}
               </tr>
-            </thead>
+            </THead>
             <tbody>
               {[...data].reverse().map((d) => (
-                <tr key={d.at} className="border-b border-primary/35 last:border-0">
-                  <td className="px-2 py-1.5 text-left">
-                    {new Date(d.at).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
-                  </td>
-                  {[d.max, d.avg].map((v, i) => (
-                    <td key={i} className="px-2">
+                <Tr key={d.at}>
+                  <Td className="whitespace-nowrap tabular-nums">{new Date(d.at).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</Td>
+                  {[d.max, d.avg, d.moistAvg].map((v, i) => (
+                    <Td key={i} num>
                       {v === undefined ? "–" : fmt(v)}
-                    </td>
+                    </Td>
                   ))}
-                  <td className="px-2">{d.co2}</td>
-                  <td className="px-2">{fmt(d.tempIn)}</td>
-                  <td className="px-2">{fmt(d.tempOut)}</td>
-                  <td className="px-2">{d.humIn}</td>
-                  <td className="px-2">{d.humOut}</td>
-                </tr>
+                  <Td num>{d.co2Grain ?? "–"}</Td>
+                  <Td num>{d.co2}</Td>
+                  <Td num>{fmt(d.tempIn)}</Td>
+                  <Td num>{fmt(d.tempOut)}</Td>
+                  <Td num>{d.humIn}</Td>
+                  <Td num>{d.humOut}</Td>
+                </Tr>
               ))}
             </tbody>
-          </table>
+          </DataTable>
         </Panel>
       ) : (
-        <div className="grid gap-2 md:grid-cols-2">
+        <div className="grid gap-3 md:grid-cols-2">
+          {/* a temperatura do grão é o que mais importa: ocupa a linha inteira; os outros quatro ficam 2 × 2 */}
           <Chart
             {...shared}
+            className="md:col-span-2"
             icon={Thermometer}
             title="Temperatura do grão"
             unit="°C"
@@ -202,12 +220,30 @@ const SiloHistory = ({ silo, level, now, period, table }: HistoryProps) => {
           />
           <Chart
             {...shared}
+            icon={Droplets}
+            title="Umidade do grão"
+            unit="%"
+            series={[
+              { key: "moistMax", name: "Mais úmido", color: PURPLE },
+              { key: "moistAvg", name: "Média", color: BLUE },
+            ]}
+            limits={[
+              { value: safe, label: `seguro até ${safe} %` },
+              { value: safe + MOISTURE_CRITICAL_OVER, label: `crítico ${safe + MOISTURE_CRITICAL_OVER} %` },
+            ]}
+            note={`Acima de ${safe} % o ${silo.grain.toLowerCase()} pode mofar. Ainda não gera aviso: confira por amostra.`}
+          />
+          <Chart
+            {...shared}
             icon={Cloud}
-            title="CO₂ no topo do silo"
+            title="CO₂"
             unit="ppm"
-            series={[{ key: "co2", name: "CO₂", color: BLUE }]}
-            limits={[{ value: 600, label: "600 ppm" }]}
-            note="Acima de 600 ppm e subindo pode ser começo de deterioração. Ainda não gera alerta."
+            series={[
+              { key: "co2Grain", name: "No grão (máximo)", color: PURPLE },
+              { key: "co2", name: "No topo do silo", color: BLUE },
+            ]}
+            limits={[{ value: gas.co2Attention, label: `atenção ${gas.co2Attention.toLocaleString("pt-BR")} ppm` }]}
+            note={`Acima de ${gas.co2Attention.toLocaleString("pt-BR")} ppm no grão é respiração forte: começo de deterioração. Ainda não gera aviso.`}
           />
           <Chart
             {...shared}

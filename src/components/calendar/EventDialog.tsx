@@ -1,6 +1,6 @@
 /** novo evento ou edição: o título se escreve sozinho pelo tipo e pelo silo; expurgo pede o fim da carência */
 import { useEffect, useState } from "react";
-import { Ban } from "lucide-react";
+import { Ban, CalendarPlus } from "lucide-react";
 import { toast } from "sonner";
 import Field from "@/components/app/Field";
 import FormDialog from "@/components/shipping/FormDialog";
@@ -92,10 +92,11 @@ const EventDialog = ({ open, onOpenChange, event, presetDay }: Props) => {
       description="Entra na agenda e no diário. Expurgo trava a expedição do silo durante a carência."
       onSave={save}
       saveDisabled={!valid}
-      saveLabel={event ? "Salvar" : "Marcar"}
+      saveLabel={event ? "Salvar evento" : "Marcar na agenda"}
+      saveIcon={CalendarPlus}
       footer={
         isFumigation && (
-          <span className="flex items-center gap-1.5 font-semibold text-[#a01f20]">
+          <span className="flex items-center gap-1.5 font-semibold text-[#a01f20] dark:text-[#f28b8b]">
             <Ban className="h-4 w-4 shrink-0" aria-hidden /> Até {draft.untilDay ? fmtDay(draft.untilDay) : "essa data"} não se expede nem se entra no silo.
           </span>
         )
@@ -105,7 +106,7 @@ const EventDialog = ({ open, onOpenChange, event, presetDay }: Props) => {
         <Segmented<EventKind> label="Tipo de evento" value={draft.kind} onChange={(kind) => retitle({ kind })} options={KINDS.map((k) => ({ value: k, label: EVENT_KIND_LABEL[k] }))} />
       </Field>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Título" htmlFor="ev-title" className="sm:col-span-2">
+        <Field label="Título" htmlFor="ev-title" className="sm:col-span-2" hint={titleTouched ? undefined : "Se escreve sozinho pelo tipo e pelo silo; pode mudar"}>
           <Input
             id="ev-title"
             className="h-9"
@@ -145,8 +146,8 @@ const EventDialog = ({ open, onOpenChange, event, presetDay }: Props) => {
             <Input id="ev-until" className="h-9 tabular-nums" type="date" min={draft.day} value={draft.untilDay} onChange={(e) => setDraft({ ...draft, untilDay: e.target.value })} />
           </Field>
         )}
-        <Field label="Observação" htmlFor="ev-note" className={isFumigation ? undefined : "sm:col-span-2"}>
-          <Textarea id="ev-note" rows={2} value={draft.note} onChange={(e) => setDraft({ ...draft, note: e.target.value })} placeholder="Opcional" />
+        <Field label="Observação" htmlFor="ev-note" hint="Opcional" className={isFumigation ? undefined : "sm:col-span-2"}>
+          <Textarea id="ev-note" rows={2} value={draft.note} onChange={(e) => setDraft({ ...draft, note: e.target.value })} placeholder="Ex.: todos os silos: cheiro, crosta, insetos" className="min-h-0 resize-none" />
         </Field>
       </div>
     </FormDialog>

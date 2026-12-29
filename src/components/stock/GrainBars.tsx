@@ -10,7 +10,7 @@ const GrainBars = ({ items }: { items: SiloItem[] }) => {
   const rows = stockByGrain(items);
   const widest = Math.max(1, ...rows.map((r) => r.capacityT));
   return (
-    <Panel icon={Wheat} title="Por grão" side={<span className="text-xs text-muted-foreground">barra cheia = silo cheio</span>} bodyClassName="px-3 py-1">
+    <Panel icon={Wheat} title="Por grão" side={<span className="text-xs text-muted-foreground">barra cheia = capacidade dos silos</span>} bodyClassName="px-3 py-1">
       <ul className="divide-y divide-primary/25">
         {rows.map((r) => {
           const full = Math.round((r.tons / r.capacityT) * 100);
@@ -27,7 +27,7 @@ const GrainBars = ({ items }: { items: SiloItem[] }) => {
                 </span>
                 <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{full}%</span>
               </span>
-              <span className="col-start-3 row-start-1 text-right font-semibold tabular-nums sm:col-start-4">
+              <span className="col-start-3 row-start-1 whitespace-nowrap text-right font-semibold tabular-nums sm:col-start-4">
                 {tons(r.tons)} <span className="text-xs font-normal text-muted-foreground">de {tons(r.capacityT)} t</span>
               </span>
             </li>

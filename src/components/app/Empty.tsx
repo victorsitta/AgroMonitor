@@ -12,7 +12,7 @@ interface Props {
 
 /** tela vazia que diz o que fazer, em vez de um espaço em branco */
 const Empty = ({ icon: Icon, title, text, action, className }: Props) => (
-  <div className={cn("flex items-center gap-3 px-4 py-5 text-sm", className)}>
+  <div className={cn("m-3 flex items-center gap-3 rounded-md border border-dashed border-primary/35 bg-muted/30 px-4 py-4 text-sm", className)}>
     <span className="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-primary/10 text-primary">
       <Icon className="h-5 w-5" aria-hidden />
     </span>

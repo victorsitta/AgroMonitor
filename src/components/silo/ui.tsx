@@ -1,6 +1,6 @@
 import { useId, type ReactNode } from "react";
 import { AlertTriangle, CheckCircle2, CircleDashed, OctagonAlert } from "lucide-react";
-import { grainShort } from "@/data/grains";
+import { grainColor, grainIcon, grainShort } from "@/data/grains";
 import { LEVEL_LABEL, type Level, type Situation } from "@/lib/siloRules";
 import { cn } from "@/lib/utils";
 
@@ -11,11 +11,24 @@ export const LEVEL_COLOR: Record<Level, string> = { normal: "#0aac23", atencao: 
 
 export const LEVEL_TINT: Record<Level, string> = { normal: "bg-[#0aac23]/10", atencao: "bg-[#fbb315]/20", critico: "bg-[#dc3c3d]/10" };
 
-/** selo do grão: duas letras num quadrado, no lugar de desenho */
+/** selo do grão: o ícone de traço fino na cor do grão; duas letras quando o grão não tem desenho */
 export function GrainChip({ grain, className }: { grain: string; className?: string }) {
+  const paths = grainIcon(grain);
+  const color = grainColor(grain);
+  if (!paths || !color) {
+    return (
+      <span aria-hidden className={cn("grid h-6 w-6 shrink-0 place-items-center rounded bg-secondary text-[10px] font-bold tracking-tight text-secondary-foreground", className)}>
+        {grainShort(grain)}
+      </span>
+    );
+  }
   return (
-    <span aria-hidden className={cn("grid h-6 w-6 shrink-0 place-items-center rounded bg-secondary text-[10px] font-bold tracking-tight text-secondary-foreground", className)}>
-      {grainShort(grain)}
+    <span aria-hidden title={grain} className={cn("grid h-6 w-6 shrink-0 place-items-center rounded text-[10px]", className)} style={{ backgroundColor: `${color}24`, color }}>
+      <svg viewBox="0 0 24 24" className="h-[72%] w-[72%]" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+        {paths.map((d) => (
+          <path key={d} d={d} />
+        ))}
+      </svg>
     </span>
   );
 }
@@ -72,7 +85,7 @@ export const SOFT_ITEMS = "[&_[role=menuitem]:focus]:bg-primary/10 [&_[role=menu
 
 /** todos os filtros de uma tela ficam aqui, numa linha só */
 export const FilterBar = ({ children, className }: { children: ReactNode; className?: string }) => (
-  <div className={cn("flex flex-wrap items-center gap-2 rounded-lg border border-primary/40 border-b-primary bg-card p-1.5 [border-bottom-width:2px] print:hidden", className)}>{children}</div>
+  <div className={cn("surface flex flex-wrap items-center gap-2 rounded-lg border border-primary/40 border-b-primary bg-card p-1.5 [border-bottom-width:2px] print:hidden", className)}>{children}</div>
 );
 
 export const BarDivider = () => <span aria-hidden className="h-6 w-0.5 shrink-0 rounded bg-primary/30 max-sm:hidden" />;
@@ -97,7 +110,7 @@ export function Segmented<T extends string>({ label, value, options, onChange }:
           onClick={() => onChange(o.value)}
           className={cn(
             "flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded px-2.5 text-xs font-medium text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
-            o.value === value && "bg-background text-foreground shadow-sm",
+            o.value === value && "bg-card text-foreground shadow-sm ring-1 ring-primary/25",
           )}
         >
           {o.label}

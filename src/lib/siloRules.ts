@@ -2,7 +2,8 @@
  * Regras de alerta de temperatura (plano/12-regras-de-alerta.md).
  * Os valores são PROPOSTA: precisam ser validados por um agrônomo antes de ir a um cliente.
  */
-import type { GrainLimits } from "@/data/grains";
+import { DEFAULT_GAS_LIMITS, type GasLimits } from "@/data/farm";
+import { safeMoisture, type GrainLimits } from "@/data/grains";
 import type { Silo, SiloState } from "@/data/siloData";
 
 export type Level = "normal" | "atencao" | "critico";
@@ -23,6 +24,45 @@ export const LIMITS = {
   /** sem leitura por mais que isso (3 ciclos de 1 h) = sensor mudo */
   muteAfterMin: 180,
 };
+
+/* ---------- umidade do grão e CO₂ (só exibição por enquanto: não entram na situação do silo) ---------- */
+
+/** faixa em que um sensor de umidade do grão faz sentido; fora dela é leitura estranha */
+export const MOISTURE_RANGE = [5, 30] as const;
+
+/** quanto acima da umidade segura do grão vira crítico (pontos percentuais) */
+export const MOISTURE_CRITICAL_OVER = 2;
+
+export const moistureInRange = (pct: number) => pct >= MOISTURE_RANGE[0] && pct <= MOISTURE_RANGE[1];
+
+/** umidade do grão contra o seguro de cada grão: acima = atenção; 2 pontos acima = crítico */
+export function moistureLevel(pct: number, grain: string): Level {
+  const safe = safeMoisture(grain);
+  if (!moistureInRange(pct)) return "normal";
+  if (pct > safe + MOISTURE_CRITICAL_OVER) return "critico";
+  if (pct > safe) return "atencao";
+  return "normal";
+}
+
+/** CO₂ no grão: acima de 1 500 ppm atenção, acima de 3 000 ppm crítico (padrão; muda em Configurações) */
+export function co2Level(ppm: number, limits: GasLimits = DEFAULT_GAS_LIMITS): Level {
+  if (ppm >= limits.co2Critical) return "critico";
+  if (ppm >= limits.co2Attention) return "atencao";
+  return "normal";
+}
+
+/** frase curta para a legenda e para o painel do ponto */
+export function gasNote(measure: "moisture" | "co2", level: Level, grain: string, limits: GasLimits = DEFAULT_GAS_LIMITS): string {
+  if (measure === "moisture") {
+    const safe = safeMoisture(grain);
+    if (level === "critico") return `Mais de ${safe + MOISTURE_CRITICAL_OVER} %: grão molhado, risco de mofo. Confira por amostra.`;
+    if (level === "atencao") return `Acima dos ${safe} % seguros para ${grain.toLowerCase()}: acompanhe e aere com ar seco.`;
+    return `Dentro do seguro para ${grain.toLowerCase()} (até ${safe} %).`;
+  }
+  if (level === "critico") return `Acima de ${limits.co2Critical.toLocaleString("pt-BR")} ppm: deterioração em andamento. Avise o responsável técnico.`;
+  if (level === "atencao") return `Acima de ${limits.co2Attention.toLocaleString("pt-BR")} ppm: o grão está respirando mais. Confira o ponto nas próximas 24 h.`;
+  return `Abaixo de ${limits.co2Attention.toLocaleString("pt-BR")} ppm: grão quieto.`;
+}
 
 export interface PointInput {
   value: number;
@@ -152,7 +192,7 @@ function describeMuted(e: Evaluation): Advice {
     steps: [
       // se os outros pontos chegam, a central está funcionando
       e.measuring ? "Chame o suporte: os outros sensores estão enviando" : "Veja se a central está ligada",
-      "Enquanto isso, este ponto não gera alerta de temperatura",
+      "Enquanto isso, este ponto não gera aviso de temperatura",
     ],
   };
 }
@@ -160,7 +200,7 @@ function describeMuted(e: Evaluation): Advice {
 /** o motivo da situação e o que fazer, em linguagem de produtor */
 export function describe(e: Evaluation, state: SiloState): Advice {
   const w = e.worst;
-  if (state === "vazio") return { title: "Silo vazio", detail: "Os alertas do grão estão desligados.", steps: [] };
+  if (state === "vazio") return { title: "Silo vazio", detail: "Os avisos do grão estão desligados.", steps: [] };
   if (!w && !e.measuring) {
     return {
       title: "Sem medição do grão",
@@ -170,7 +210,7 @@ export function describe(e: Evaluation, state: SiloState): Advice {
   }
   if (!w) {
     return {
-      title: "Nenhum alerta nos cabos",
+      title: "Nenhum aviso nos cabos",
       detail: "Um foco longe dos cabos pode não aparecer. Continue com as vistorias de rotina.",
       steps: [],
     };
@@ -234,5 +274,5 @@ export function headline(items: { name: string; situation: Situation }[]): strin
   if (critical.length) return `${critical.length > 1 ? "" : "O "}${list(critical)} ${critical.length > 1 ? "precisam" : "precisa"} de você agora.`;
   const attention = [...named("atencao"), ...named("sem-medicao")];
   if (attention.length) return `${attention.length > 1 ? "" : "O "}${list(attention)} ${attention.length > 1 ? "pedem" : "pede"} atenção.`;
-  return "Nenhum alerta nos cabos.";
+  return "Nenhum aviso nos cabos.";
 }

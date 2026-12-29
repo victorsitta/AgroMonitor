@@ -4,11 +4,12 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { CalendarClock, CalendarDays, Download, FileText, List, Plus, Scale, Truck, UserRound, Users } from "lucide-react";
+import { Boxes, CalendarClock, CalendarDays, Download, FileText, List, Map, Plus, Scale, Truck, UserRound, Users } from "lucide-react";
 import MoreMenu from "@/components/app/MoreMenu";
 import PageHeader from "@/components/app/PageHeader";
 import Stat from "@/components/app/Stat";
 import ViewSwitch from "@/components/app/ViewSwitch";
+import RouteView from "@/components/driver/RouteView";
 import ContractDialog from "@/components/shipping/ContractDialog";
 import ContractsPanel from "@/components/shipping/ContractsPanel";
 import DriverDialog from "@/components/shipping/DriverDialog";
@@ -25,13 +26,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import type { Contract, Driver, Load } from "@/data/farm";
 import { netTons } from "@/data/farm";
 import { findSilo, siloName } from "@/data/siloData";
+import { useLiveRoute } from "@/lib/backend/driver";
 import { useEvents } from "@/lib/calendarStore";
+import { liveCount, useDriverData } from "@/lib/driverStore";
 import { downloadCsv } from "@/lib/csv";
 import { addDays, fmtDay, todayKey } from "@/lib/dates";
 import { contractName, contractProgress, driverName, PERIOD_LABEL, STATUS_LABEL, suggestDrivers, useLogistics } from "@/lib/logisticsStore";
 import { usePageTitle } from "@/lib/usePageTitle";
 
-type View = "dia" | "lista";
+type View = "dia" | "lista" | "rota";
 type Period = "hoje" | "amanha" | "7" | "todas";
 const PERIODS: { value: Period; label: string }[] = [
   { value: "hoje", label: "Hoje" },
@@ -44,12 +47,15 @@ const ShippingPage = () => {
   usePageTitle("Expedição");
   const { drivers, contracts, loads } = useLogistics();
   const events = useEvents();
+  const driverData = useDriverData();
+  useLiveRoute();
   const [params, setParams] = useSearchParams();
   const today = todayKey();
 
   const linked = params.get("carga") ?? undefined;
   const linkedLoad = linked ? loads.find((l) => l.id === linked) : undefined;
-  const [view, setView] = useState<View>(linkedLoad && linkedLoad.day < today ? "lista" : "dia");
+  const [view, setView] = useState<View>(params.get("ver") === "rota" ? "rota" : linkedLoad && linkedLoad.day < today ? "lista" : "dia");
+  const [focusId, setFocusId] = useState<string | undefined>(params.get("ver") === "rota" ? linked : undefined);
   const [period, setPeriod] = useState<Period>(linkedLoad ? "todas" : "7");
   const [siloId, setSiloId] = useState("todos");
   const [driverId, setDriverId] = useState("todos");
@@ -78,11 +84,20 @@ const ShippingPage = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // `?ver=rota` chegando com a tela já aberta (busca geral): troca para o mapa
+  useEffect(() => {
+    if (params.get("ver") !== "rota") return;
+    setView("rota");
+    setFocusId(params.get("carga") ?? undefined);
+    setParams({}, { replace: true });
+  }, [params, setParams]);
+
   const progress = useMemo(() => contracts.map((c) => contractProgress(c, loads, today)), [contracts, loads, today]);
   const todaySuggestions = useMemo(() => suggestDrivers(today, loads, drivers, today), [today, loads, drivers]);
 
   const todayLoads = loads.filter((l) => l.day === today && l.status !== "cancelada");
   const onRoad = loads.filter((l) => l.status === "saiu").length;
+  const live = liveCount(loads, driverData);
   const remainingT = progress.reduce((s, p) => s + p.remainingT, 0);
   const freeDrivers = todaySuggestions.filter((s) => s.available).length;
   const nextDeadline = progress.filter((p) => p.remainingT > 0).sort((a, b) => a.daysLeft - b.daysLeft)[0];
@@ -93,6 +108,12 @@ const ShippingPage = () => {
 
   const openNew = (preset?: LoadPreset) => setLoadDialog({ open: true, preset });
   const openEdit = (load: Load) => setLoadDialog({ open: true, load });
+  /** "Ver rota" em qualquer carga: troca para o mapa já centrado nela */
+  const showRoute = (load: Load) => {
+    setFocusId(load.id);
+    setView("rota");
+    setPeriod("todas");
+  };
 
   const exportCsv = () =>
     downloadCsv(
@@ -123,6 +144,9 @@ const ShippingPage = () => {
               items={[
                 { label: "Novo contrato", icon: FileText, onSelect: () => setContractDialog({ open: true }) },
                 "sep",
+                { label: "Ver no calendário", icon: CalendarDays, to: "/dashboard/calendar" },
+                { label: "Ver estoque", icon: Boxes, to: "/dashboard/stock" },
+                "sep",
                 { label: "Baixar planilha de cargas", icon: Download, onSelect: exportCsv },
               ]}
             />
@@ -132,13 +156,14 @@ const ShippingPage = () => {
 
       <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
         <Stat icon={Truck} label="Cargas hoje" value={todayLoads.length} hint={todayLoads.length ? `${fmtT(todayLoads.reduce((s, l) => s + l.plannedT, 0))} t marcadas` : "nenhuma marcada"} />
-        <Stat icon={CalendarClock} label="Em viagem agora" value={onRoad} hint={onRoad ? "aguardando ticket da balança" : "ninguém na estrada"} />
+        <Stat icon={CalendarClock} label="Em viagem agora" value={onRoad} hint={onRoad ? `${live} com posição ao vivo` : "ninguém na estrada"} />
         <Stat icon={Scale} label="A carregar" value={fmtT(remainingT)} unit="t" hint={`em ${plural(progress.filter((p) => p.remainingT > 0).length, "contrato aberto", "contratos abertos")}`} />
-        <Stat icon={Users} label="Motoristas livres hoje" value={`${freeDrivers} de ${drivers.length}`} hint={freeDrivers ? `${fmtT(todaySuggestions.reduce((s, x) => s + x.tonsPossible, 0))} t possíveis` : "ninguém disponível"} />
+        <Stat icon={Users} label="Motoristas livres hoje" value={freeDrivers} unit={`de ${drivers.length}`} hint={freeDrivers ? `${fmtT(todaySuggestions.reduce((s, x) => s + x.tonsPossible, 0))} t possíveis no dia` : "ninguém disponível"} />
         <Stat
           icon={CalendarDays}
           label="Próximo prazo"
-          value={nextDeadline ? (nextDeadline.daysLeft < 0 ? `venceu há ${-nextDeadline.daysLeft} d` : nextDeadline.daysLeft === 0 ? "hoje" : `${nextDeadline.daysLeft} dias`) : "—"}
+          value={nextDeadline ? (nextDeadline.daysLeft < 0 ? `venceu há ${-nextDeadline.daysLeft} d` : nextDeadline.daysLeft === 0 ? "hoje" : nextDeadline.daysLeft) : "—"}
+          unit={nextDeadline && nextDeadline.daysLeft > 0 ? (nextDeadline.daysLeft === 1 ? "dia" : "dias") : undefined}
           hint={nextDeadline ? `${nextDeadline.contract.buyer} · falta ${fmtT(nextDeadline.remainingT)} t` : "nenhum contrato aberto"}
           color={nextDeadline && nextDeadline.unscheduledT > 0 && nextDeadline.daysLeft < 7 ? (nextDeadline.daysLeft < 0 ? "#dc3c3d" : "#fbb315") : undefined}
           className="max-md:col-span-2"
@@ -177,22 +202,24 @@ const ShippingPage = () => {
               </SelectContent>
             </Select>
             <BarSpacer />
-            <ViewSwitch<View> label="Visualização" value={view} onChange={setView} options={[{ value: "dia", label: "Por dia", icon: CalendarDays }, { value: "lista", label: "Lista", icon: List }]} />
+            <ViewSwitch<View> label="Visualização" value={view} onChange={setView} options={[{ value: "dia", label: "Por dia", icon: CalendarDays }, { value: "lista", label: "Lista", icon: List }, { value: "rota", label: "Rota", icon: Map }]} />
           </FilterBar>
           {view === "dia" ? (
-            <LoadsByDay loads={filtered} outside={outsideWeek} drivers={drivers} contracts={contracts} highlightId={highlight} onEdit={openEdit} onSwapDriver={setSwapping} onDeliver={setDelivering} onNew={() => openNew()} onShowList={() => setView("lista")} />
+            <LoadsByDay loads={filtered} outside={outsideWeek} drivers={drivers} contracts={contracts} highlightId={highlight} onEdit={openEdit} onSwapDriver={setSwapping} onDeliver={setDelivering} onShowRoute={showRoute} onNew={() => openNew()} onShowList={() => setView("lista")} />
+          ) : view === "lista" ? (
+            <LoadsTable loads={filtered} drivers={drivers} contracts={contracts} highlightId={highlight} onEdit={openEdit} onShowRoute={showRoute} />
           ) : (
-            <LoadsTable loads={filtered} drivers={drivers} contracts={contracts} highlightId={highlight} onEdit={openEdit} />
+            <RouteView loads={filtered} drivers={drivers} contracts={contracts} focusId={focusId} onFocus={setFocusId} />
           )}
         </section>
         <ContractsPanel contracts={contracts} loads={loads} onPlan={(c) => openNew({ contractId: c.id })} onEdit={(c) => setContractDialog({ open: true, contract: c })} onNew={() => setContractDialog({ open: true })} />
       </div>
 
-      <DriversPanel drivers={drivers} today={todaySuggestions} onEdit={(d) => setDriverDialog({ open: true, driver: d })} onNew={() => setDriverDialog({ open: true })} />
+      <DriversPanel drivers={drivers} today={todaySuggestions} onEdit={(d) => setDriverDialog({ open: true, driver: d })} onNew={() => setDriverDialog({ open: true })} onPlan={(d) => openNew({ driverId: d.id })} />
 
-      <p className="text-xs text-muted-foreground">Cargas, contratos e motoristas de exemplo. Marcar "Entregue" com o ticket baixa o estoque do silo.</p>
+      <p className="text-xs text-muted-foreground">Marcar "Entregue" com o ticket da balança baixa o estoque do silo. Cargas, contratos e motoristas de exemplo.</p>
 
-      <LoadDialog open={loadDialog.open} onOpenChange={(open) => setLoadDialog((s) => ({ ...s, open }))} load={loadDialog.load} preset={loadDialog.preset} drivers={drivers} contracts={contracts} loads={loads} events={events} />
+      <LoadDialog open={loadDialog.open} onOpenChange={(open) => setLoadDialog((s) => ({ ...s, open }))} load={loadDialog.load} preset={loadDialog.preset} drivers={drivers} contracts={contracts} loads={loads} events={events} onShowRoute={showRoute} />
       <DriverDialog open={driverDialog.open} onOpenChange={(open) => setDriverDialog((s) => ({ ...s, open }))} driver={driverDialog.driver} />
       <ContractDialog open={contractDialog.open} onOpenChange={(open) => setContractDialog((s) => ({ ...s, open }))} contract={contractDialog.contract} />
       <TicketDialog load={delivering} contracts={contracts} onClose={() => setDelivering(undefined)} />

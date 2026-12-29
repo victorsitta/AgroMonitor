@@ -1,13 +1,15 @@
 /** o sininho: um resumo dos avisos no cantinho; clicar num aviso abre ele em Alertas */
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Bell, CheckCircle2, ChevronRight, Eye, Hand } from "lucide-react";
+import { Bell, BellOff, BellRing, CheckCircle2, ChevronRight, Eye, Hand } from "lucide-react";
+import { toast } from "sonner";
 import Chip from "@/components/app/Chip";
 import { ago, LEVEL_COLOR, LEVEL_ICON } from "@/components/silo/ui";
 import { LEVEL_LABEL } from "@/lib/siloRules";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { isPending, type AlertItem } from "@/lib/alerts";
+import { disableNotify, enableNotify, useNotify } from "@/lib/notify";
 import { cn } from "@/lib/utils";
 
 function Badge({ count }: { count: number }) {
@@ -16,6 +18,38 @@ function Badge({ count }: { count: number }) {
     <span aria-hidden className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-[#dc3c3d] px-1 text-[10px] font-bold leading-none text-white ring-2 ring-card">
       {count > 9 ? "9+" : count}
     </span>
+  );
+}
+
+/** ligar e desligar o aviso neste aparelho; a permissão só é pedida ao apertar o botão */
+function NotifyRow() {
+  const { supported, enabled, permission } = useNotify();
+  if (!supported) return null;
+  const turnOn = async () => {
+    const p = await enableNotify();
+    if (p === "granted") toast.success("Avisos ligados neste aparelho", { description: "Com o app aberto, um aviso novo aparece aqui também." });
+    else if (p === "denied") toast.error("O navegador bloqueou os avisos", { description: "Libere nas configurações do site e tente de novo." });
+  };
+  return (
+    <div className="border-t-2 border-primary/35 px-3 py-2 text-xs">
+      <div className="flex items-center gap-2">
+        {enabled ? (
+          <>
+            <Chip tone="green" icon={BellRing}>Avisando neste aparelho</Chip>
+            <Button variant="ghost" size="sm" className="ml-auto h-7 px-2 text-xs text-muted-foreground hover:bg-primary/10 hover:text-foreground" onClick={disableNotify}>
+              <BellOff className="h-3.5 w-3.5" /> Desligar
+            </Button>
+          </>
+        ) : (
+          <Button variant="outline" size="sm" className="h-7 px-2 text-xs hover:bg-primary/10 hover:text-foreground" onClick={() => void turnOn()} disabled={permission === "denied"}>
+            <BellRing className="h-3.5 w-3.5" /> Avisar neste aparelho
+          </Button>
+        )}
+      </div>
+      <p className="mt-1 text-muted-foreground">
+        {permission === "denied" && !enabled ? "O navegador bloqueou os avisos; libere nas configurações do site." : "Com o app fechado, o aviso chega por WhatsApp, e-mail ou ligação."}
+      </p>
+    </div>
   );
 }
 
@@ -83,6 +117,7 @@ const AlertBell = ({ alerts }: { alerts: AlertItem[] }) => {
             })}
           </ul>
         )}
+        <NotifyRow />
         <footer className={cn("flex items-center justify-between border-t-2 border-primary/35 px-3 py-2 text-xs")}>
           <span className="text-muted-foreground">{resolved ? `${resolved} ${resolved === 1 ? "resolvido" : "resolvidos"}` : "Avisos de exemplo"}</span>
           <Link to="/dashboard/alerts" onClick={() => setOpen(false)} className="font-semibold text-primary hover:underline">

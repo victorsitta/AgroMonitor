@@ -1,7 +1,9 @@
 /**
  * Diagrama técnico do caminho da leitura: sensor → módulo → central → nuvem → celular.
- * Caixas com uma bolinha de estado; em linha no computador, em coluna no celular.
+ * Cartões numerados com uma bolinha de estado; seis em linha na tela larga, em grade nas menores.
+ * É HTML (não SVG) para o texto nunca ser cortado: cada cartão cresce com o que tem dentro.
  */
+import { ChevronRight } from "lucide-react";
 import { LEVEL_COLOR } from "@/components/silo/ui";
 import { cn } from "@/lib/utils";
 
@@ -12,58 +14,25 @@ export interface ChainStep {
   ok: boolean;
 }
 
-const W = 132;
-const H = 44;
-const GAP = 24;
-
-function Chain({ steps, vertical, className }: { steps: ChainStep[]; vertical?: boolean; className?: string }) {
-  const n = steps.length;
-  const boxW = vertical ? 220 : W;
-  const total = n * (vertical ? H : boxW) + (n - 1) * GAP;
-  const viewW = vertical ? boxW : total;
-  const viewH = vertical ? total : H;
-  return (
-    <svg viewBox={`0 0 ${viewW} ${viewH}`} className={cn("block w-full text-foreground", className)} role="img" aria-label={`Caminho da leitura: ${steps.map((s) => s.title).join(", ")}`}>
-      <defs>
-        <marker id="chain-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-          <path d="M0,0.5 L7,4 L0,7.5 Z" fill="hsl(var(--primary) / 0.6)" />
-        </marker>
-      </defs>
-      {steps.map((s, i) => {
-        const x = vertical ? 0 : i * (boxW + GAP);
-        const y = vertical ? i * (H + GAP) : 0;
-        const color = s.ok ? LEVEL_COLOR.normal : LEVEL_COLOR.atencao;
-        return (
-          <g key={s.title}>
-            {i < n - 1 &&
-              (vertical ? (
-                <line x1={boxW / 2} y1={y + H + 1} x2={boxW / 2} y2={y + H + GAP - 1} stroke="hsl(var(--primary) / 0.6)" strokeWidth="1.5" markerEnd="url(#chain-arrow)" />
-              ) : (
-                <line x1={x + boxW + 1} y1={H / 2} x2={x + boxW + GAP - 1} y2={H / 2} stroke="hsl(var(--primary) / 0.6)" strokeWidth="1.5" markerEnd="url(#chain-arrow)" />
-              ))}
-            <rect x={x + 0.5} y={y + 0.5} width={boxW - 1} height={H - 1} rx="5" fill="hsl(var(--card))" stroke="hsl(var(--primary) / 0.6)" />
-            <circle cx={x + 13} cy={y + H / 2} r="4" fill={color} />
-            <text x={x + 24} y={y + (s.sub ? 19 : H / 2 + 4)} fontSize="10.5" fontWeight="600" fill="currentColor">
-              {s.title}
-            </text>
-            {s.sub && (
-              <text x={x + 24} y={y + 33} fontSize="9.5" fill="hsl(var(--muted-foreground))">
-                {s.sub}
-              </text>
-            )}
-          </g>
-        );
-      })}
-    </svg>
-  );
-}
-
-/** mesmo diagrama em duas posições: coluna até 640 px, linha acima disso */
 const ChainDiagram = ({ steps, className }: { steps: ChainStep[]; className?: string }) => (
-  <div className={className}>
-    <Chain steps={steps} vertical className="mx-auto max-w-[260px] sm:hidden" />
-    <Chain steps={steps} className="max-sm:hidden" />
-  </div>
+  <ol className={cn("grid gap-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 2xl:gap-4", className)} aria-label="Caminho da leitura">
+    {steps.map((s, i) => (
+      <li key={s.title} className="relative flex items-start gap-2 rounded-md border border-primary/50 bg-card px-2.5 py-2">
+        <span aria-hidden className="mt-px grid h-5 w-5 shrink-0 place-items-center rounded-full bg-primary/10 text-[10px] font-bold text-primary tabular-nums">
+          {i + 1}
+        </span>
+        <span className="min-w-0 flex-1 leading-tight">
+          <span className="block truncate text-xs font-semibold">{s.title}</span>
+          {s.sub && <span className="mt-0.5 block text-[11px] text-muted-foreground">{s.sub}</span>}
+        </span>
+        <span className="mt-1 flex shrink-0 items-center">
+          <span aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: s.ok ? LEVEL_COLOR.normal : LEVEL_COLOR.atencao }} />
+          <span className="sr-only">{s.ok ? "em contato" : "algo falta"}</span>
+        </span>
+        {i < steps.length - 1 && <ChevronRight aria-hidden className="absolute -right-4 top-1/2 hidden h-4 w-4 -translate-y-1/2 text-primary/60 2xl:block" />}
+      </li>
+    ))}
+  </ol>
 );
 
 export default ChainDiagram;

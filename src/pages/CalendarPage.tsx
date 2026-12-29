@@ -3,7 +3,8 @@
  * Mês e semana para enxergar; lista para fazer; o detalhe do dia tem os botões.
  */
 import { useMemo, useState } from "react";
-import { CalendarDays, CalendarRange, ChevronLeft, ChevronRight, Download, List, Plus } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
+import { CalendarCheck, CalendarDays, CalendarRange, ChevronLeft, ChevronRight, Download, List, Plus, Truck } from "lucide-react";
 import MoreMenu from "@/components/app/MoreMenu";
 import PageHeader from "@/components/app/PageHeader";
 import ViewSwitch from "@/components/app/ViewSwitch";
@@ -18,10 +19,10 @@ import { BarDivider, BarSpacer, FilterBar, SOFT_HOVER, SOFT_ITEMS } from "@/comp
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { CalEvent } from "@/data/farm";
-import { silos } from "@/data/siloData";
 import { downloadCsv } from "@/lib/csv";
 import { addDays, fmtDay, fmtMonth, monthKey, todayKey } from "@/lib/dates";
 import { STATUS_LABEL } from "@/lib/logisticsStore";
+import { useSilos } from "@/lib/siloStore";
 import { AGENDA_KIND_LABEL, useAgenda, type AgendaKind } from "@/lib/useAgenda";
 import { usePageTitle } from "@/lib/usePageTitle";
 import { cn } from "@/lib/utils";
@@ -29,14 +30,21 @@ import { cn } from "@/lib/utils";
 type View = "mes" | "semana" | "lista";
 const KINDS = Object.keys(AGENDA_KIND_LABEL) as AgendaKind[];
 
+/** `?dia=2026-01-15` abre o calendário já nesse dia (link da busca e de outras telas) */
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+
 const CalendarPage = () => {
   usePageTitle("Calendário");
   const agenda = useAgenda();
+  const silos = useSilos();
   const today = todayKey();
+  const [params] = useSearchParams();
+  const linked = params.get("dia");
+  const start = linked && DAY_RE.test(linked) ? linked : today;
   const [view, setView] = useState<View>("mes");
-  const [month, setMonth] = useState(() => monthKey(today));
-  const [week, setWeek] = useState(() => weekStart(today));
-  const [day, setDay] = useState(today);
+  const [month, setMonth] = useState(() => monthKey(start));
+  const [week, setWeek] = useState(() => weekStart(start));
+  const [day, setDay] = useState(start);
   const [kind, setKind] = useState<"todos" | AgendaKind>("todos");
   const [siloId, setSiloId] = useState("todos");
   const [eventDialog, setEventDialog] = useState<{ open: boolean; event?: CalEvent; day?: string }>({ open: false });
@@ -80,21 +88,28 @@ const CalendarPage = () => {
   const periodLabel = view === "mes" ? cap(fmtMonth(`${month}-01`)) : fmtWeekRange(week);
   const pending = agenda.filter((a) => !a.done && a.day >= today).length;
   const late = agenda.filter((a) => !a.done && a.day < today && a.kind !== "expurgo").length;
+  const onToday = view === "mes" ? month === monthKey(today) : week === weekStart(today);
 
   return (
     <div className="space-y-3">
       <PageHeader
         title="Calendário"
-        description={`vistorias, expurgo, manutenção, aeração, amostragem e cargas num lugar só · ${pending} por fazer${late ? ` · ${late} ${late === 1 ? "atrasado" : "atrasados"}` : ""}`}
+        description={`${pending} por fazer daqui em diante${late ? ` · ${late} ${late === 1 ? "atrasado" : "atrasados"}` : ""} · vistorias, expurgo, manutenção, aeração, amostragem e cargas`}
         actions={
           <>
             <Button size="sm" className="h-8" onClick={() => onNew(day)}>
               <Plus /> Novo evento
             </Button>
-            <Button size="sm" variant="outline" className={cn("h-8", SOFT_HOVER)} onClick={goToday}>
-              Hoje
+            <Button size="sm" variant="outline" className={cn("h-8", SOFT_HOVER)} onClick={goToday} disabled={onToday && day === today}>
+              <CalendarCheck /> Hoje
             </Button>
-            <MoreMenu items={[{ label: "Baixar agenda (CSV)", icon: Download, onSelect: exportCsv }]} />
+            <MoreMenu
+              items={[
+                { label: "Ver cargas na expedição", icon: Truck, to: "/dashboard/shipping" },
+                "sep",
+                { label: "Baixar agenda (planilha)", icon: Download, onSelect: exportCsv },
+              ]}
+            />
           </>
         }
       />
@@ -158,11 +173,13 @@ const CalendarPage = () => {
       ) : (
         <div className={cn("grid gap-3", view === "mes" && "xl:grid-cols-[1fr_22rem]")}>
           {view === "mes" ? <MonthGrid month={month} items={items} selected={day} onSelect={pickDay} /> : <WeekView start={week} items={items} selected={day} onSelect={setDay} />}
-          <DayDetail day={day} items={items} onEdit={onEdit} onDone={onDone} onNew={onNew} className="lg:self-start" />
+          {/* ao lado da grade (celular e telão): duas linhas por item; embaixo da grade, na largura toda: uma linha */}
+          <DayDetail day={day} items={items} onEdit={onEdit} onDone={onDone} onNew={onNew} compact className={cn("xl:self-start", view === "mes" && "lg:hidden xl:block")} />
+          {view === "mes" && <DayDetail day={day} items={items} onEdit={onEdit} onDone={onDone} onNew={onNew} compact={false} className="hidden lg:block xl:hidden" />}
         </div>
       )}
 
-      <p className="text-xs text-muted-foreground">Agenda de exemplo. As cargas vêm da Expedição; o expurgo trava a saída do silo até o fim da carência.</p>
+      <p className="text-xs text-muted-foreground">As cargas vêm da Expedição; o expurgo trava a saída do silo até o fim da carência. Agenda de exemplo.</p>
 
       <EventDialog open={eventDialog.open} onOpenChange={(open) => setEventDialog((s) => ({ ...s, open }))} event={eventDialog.event} presetDay={eventDialog.day} />
       <DoneDialog event={doing} onClose={() => setDoing(undefined)} />

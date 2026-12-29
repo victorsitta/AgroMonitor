@@ -1,0 +1,82 @@
+# Projeto Supabase local do AgroMonitor. Sobe com `npm run db:start` (precisa do Docker).
+# Portas padrão: API 54321 · Postgres 54322 · Studio 54323 · e-mails locais (Mailpit) 54324.
+# Referência: https://supabase.com/docs/guides/local-development/cli/config
+project_id = "agromonitor"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54322
+shadow_port = 54320
+major_version = 17
+
+[db.pooler]
+enabled = false
+
+[db.migrations]
+enabled = true
+# as migrações vêm de supabase/0N_*.sql, copiadas por `node scripts/db.mjs migrations`
+schema_paths = []
+
+[db.seed]
+enabled = true
+# gerado a partir de supabase/02_dados_de_exemplo.sql pelo mesmo script
+sql_paths = ["./seed.sql"]
+
+[realtime]
+enabled = true
+
+[studio]
+enabled = true
+port = 54323
+api_url = "http://127.0.0.1"
+
+# E-mails do local não saem de verdade: ficam no Mailpit (http://127.0.0.1:54324)
+[local_smtp]
+enabled = true
+port = 54324
+
+[storage]
+enabled = true
+file_size_limit = "50MiB"
+
+[auth]
+enabled = true
+site_url = "http://localhost:8081"
+additional_redirect_urls = [
+  "http://localhost:8080", "http://127.0.0.1:8080",
+  "http://localhost:8081", "http://127.0.0.1:8081",
+  "http://localhost:5173", "http://127.0.0.1:5173",
+]
+jwt_expiry = 3600
+enable_refresh_token_rotation = true
+refresh_token_reuse_interval = 10
+enable_signup = true
+enable_anonymous_sign_ins = false
+minimum_password_length = 6
+
+[auth.email]
+enabled = true
+double_confirm_changes = false
+# no local a conta entra sem confirmar o e-mail (na nuvem, ligue em Authentication › Providers)
+enable_confirmations = false
+secure_password_change = false
+max_frequency = "1s"
+
+[auth.sms]
+enabled = false
+
+[edge_runtime]
+enabled = true
+policy = "per_worker"
+inspector_port = 8083
+deno_version = 2
+
+# o painel de logs (Logflare) pesa; as funções mostram os logs no terminal do `npm run db:functions`
+[analytics]
+enabled = false

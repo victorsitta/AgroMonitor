@@ -26,7 +26,12 @@ export interface Node {
   /** minutos desde o último contato */
   lastSeenMin: number;
   cables: number;
+  /** sensores de temperatura nos cabos */
   sensors: number;
+  /** sensores de umidade do grão (um por cabo, no meio da altura) */
+  moistureSensors: number;
+  /** sensores de CO₂ (um por cabo, junto do de umidade) */
+  co2Sensors: number;
   installedAt: string;
 }
 
@@ -51,6 +56,8 @@ const nodeFor = (s: Silo, i: number): Node => ({
   lastSeenMin: LAST_AGE_MIN,
   cables: s.cables.length,
   sensors: s.cables.reduce((n, c) => n + c.points.length, 0),
+  moistureSensors: s.cables.length,
+  co2Sensors: s.cables.length,
   // silo criado pelo produtor: a instalação ainda vai acontecer
   installedAt: s.custom ? "a instalar" : "2026-03-14",
 });
@@ -62,3 +69,6 @@ subscribeSilos(() => nodes.splice(0, nodes.length, ...silos.map(nodeFor)));
 export const signalLabel = (dbm: number) => (dbm >= -70 ? "Bom" : dbm >= -85 ? "Médio" : "Fraco");
 
 export const batteryLabel = (pct: number) => (pct >= 50 ? "Boa" : pct >= 20 ? "Baixa" : "Trocar");
+
+/** o módulo que atende um silo */
+export const nodeOfSilo = (siloId: string) => nodes.find((n) => n.siloId === siloId);

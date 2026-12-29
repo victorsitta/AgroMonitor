@@ -17,21 +17,29 @@ interface Props {
   onEdit: (event: CalEvent) => void;
   onDone: (event: CalEvent) => void;
   onNew: (day: string) => void;
+  /** coluna estreita (ao lado da grade): duas linhas por item; largura toda: uma linha */
+  compact?: boolean;
   className?: string;
 }
 
-const DayDetail = ({ day, items, onEdit, onDone, onNew, className }: Props) => {
+const DayDetail = ({ day, items, onEdit, onDone, onNew, compact = true, className }: Props) => {
   const list = items.filter((a) => onDay(a, day)).sort(sortItems);
   const isToday = day === todayKey();
+  const pending = list.filter((a) => !a.done && !inQuarantine(a, day)).length;
   return (
     <Panel
       icon={CalendarDays}
       title={cap(fmtDayLong(day))}
       side={
         <span className="flex items-center gap-2">
-          {isToday ? <span className="rounded bg-primary px-1.5 py-0.5 text-[11px] font-semibold text-primary-foreground">Hoje</span> : <span className="text-xs text-muted-foreground">{relativeDay(day)}</span>}
+          {isToday ? (
+            <span className="rounded bg-primary px-1.5 py-0.5 text-[11px] font-semibold text-primary-foreground">Hoje</span>
+          ) : (
+            <span className="whitespace-nowrap text-xs text-muted-foreground">{relativeDay(day)}</span>
+          )}
+          {pending > 0 && <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground max-sm:hidden">{pending} por fazer</span>}
           <Button size="sm" variant="outline" className={cn("h-7 px-2 text-xs", SOFT_HOVER)} onClick={() => onNew(day)}>
-            <Plus className="h-3.5 w-3.5" aria-hidden /> Evento
+            <Plus className="h-3.5 w-3.5" aria-hidden /> Novo evento
           </Button>
         </span>
       }
@@ -39,11 +47,20 @@ const DayDetail = ({ day, items, onEdit, onDone, onNew, className }: Props) => {
       bodyClassName=""
     >
       {list.length === 0 ? (
-        <Empty icon={CalendarDays} title="Nada marcado" text="Vistoria, expurgo, manutenção, aeração ou amostragem." />
+        <Empty
+          icon={CalendarDays}
+          title="Nada marcado neste dia"
+          text="Vistoria, expurgo, manutenção, aeração ou amostragem."
+          action={
+            <Button size="sm" variant="outline" className={cn("h-8", SOFT_HOVER)} onClick={() => onNew(day)}>
+              <Plus /> Marcar
+            </Button>
+          }
+        />
       ) : (
         <ul className="divide-y divide-primary/25">
           {list.map((a) => (
-            <AgendaRow key={a.id} item={a} quarantine={inQuarantine(a, day)} onEdit={onEdit} onDone={onDone} compact />
+            <AgendaRow key={a.id} item={a} quarantine={inQuarantine(a, day)} onEdit={onEdit} onDone={onDone} compact={compact} />
           ))}
         </ul>
       )}

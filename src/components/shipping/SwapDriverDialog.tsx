@@ -1,5 +1,6 @@
 /** trocar só o motorista de uma carga, com a mesma sugestão "quem leva mais" */
 import { useEffect, useMemo, useState } from "react";
+import { UserRoundCog } from "lucide-react";
 import { toast } from "sonner";
 import type { Driver, Load } from "@/data/farm";
 import { siloName } from "@/data/siloData";
@@ -29,7 +30,17 @@ const SwapDriverDialog = ({ load, drivers, loads, onClose }: Props) => {
   };
 
   return (
-    <FormDialog open={Boolean(load)} onOpenChange={(o) => !o && onClose()} title={load ? `Quem leva a carga ${load.id}` : "Trocar motorista"} description={load ? `${fmtT(load.plannedT)} t do ${siloName(load.siloId)}, ${relativeDay(load.day).toLowerCase()}` : undefined} saveLabel="Trocar" onSave={save} saveDisabled={!load || driverId === load.driverId}>
+    <FormDialog
+      open={Boolean(load)}
+      onOpenChange={(o) => !o && onClose()}
+      title={load ? `Quem leva a carga ${load.id}` : "Trocar motorista"}
+      description={load ? `${fmtT(load.plannedT)} t do ${siloName(load.siloId)}, ${relativeDay(load.day).toLowerCase()}. Quem está livre vem primeiro.` : undefined}
+      saveLabel={load?.driverId ? "Trocar motorista" : "Definir motorista"}
+      saveIcon={UserRoundCog}
+      onSave={save}
+      saveDisabled={!load || driverId === load.driverId}
+      footer={driverId === undefined && load?.driverId ? "Sem motorista: a carga continua marcada, mas ninguém leva." : undefined}
+    >
       <DriverSuggestions suggestions={suggestions} value={driverId} onChange={setDriverId} tons={load?.plannedT} />
     </FormDialog>
   );

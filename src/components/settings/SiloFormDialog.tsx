@@ -1,6 +1,6 @@
 /** criar ou editar um silo: medidas, grão e cabos. Os sensores são gerados pelo store. */
-import { useEffect, useState } from "react";
-import { Check } from "lucide-react";
+import { useEffect, useState, type ComponentProps } from "react";
+import { Check, Plus } from "lucide-react";
 import { toast } from "sonner";
 import Field from "@/components/app/Field";
 import { GrainChip, Segmented, SOFT_HOVER, SOFT_ITEMS } from "@/components/silo/ui";
@@ -10,7 +10,8 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { GRAIN_NAMES } from "@/data/grains";
 import { STATE_LABEL, type Silo, type SiloState } from "@/data/siloData";
-import { addSilo, editSilo, useSilos } from "@/lib/siloStore";
+import { createSilo, updateSiloData } from "@/lib/backend/silos";
+import { useSilos } from "@/lib/siloStore";
 
 type Cables = "1" | "3" | "5";
 
@@ -40,6 +41,19 @@ const fromSilo = (s: Silo): Draft => ({
 
 const num = (v: string) => (v.trim() === "" ? Number.NaN : Number(v.replace(",", ".")));
 
+/** sensores por cabo: um a cada 2 m, a partir de 1 m (a mesma regra do store) */
+const sensorsPerCable = (height: number) => (height > 1 ? Math.ceil((height - 1) / 2) : 0);
+
+/** campo numérico com a unidade pequena ao lado, sem quebrar */
+const UnitInput = ({ id, unit, ...props }: ComponentProps<typeof Input> & { unit: string }) => (
+  <div className="relative">
+    <Input id={id} type="number" inputMode="decimal" {...props} className="h-9 pr-8 tabular-nums" />
+    <span aria-hidden className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-muted-foreground">
+      {unit}
+    </span>
+  </div>
+);
+
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -51,6 +65,7 @@ const SiloFormDialog = ({ open, onOpenChange, silo }: Props) => {
   const silos = useSilos();
   const [draft, setDraft] = useState<Draft>(blank);
   const [tried, setTried] = useState(false);
+  const [saving, setSaving] = useState(false);
   const editing = Boolean(silo);
 
   useEffect(() => {
@@ -79,17 +94,32 @@ const SiloFormDialog = ({ open, onOpenChange, silo }: Props) => {
   const invalid = Object.values(errors).some(Boolean);
   const show = (k: keyof typeof errors) => (tried ? errors[k] : undefined);
 
-  const save = () => {
+  const cables = Number(draft.cables);
+  const perCable = Number.isFinite(height) ? sensorsPerCable(height) : 0;
+  const sensorsText = editing
+    ? `${draft.cables} ${draft.cables === "1" ? "cabo" : "cabos"} · ${silo?.cables.reduce((n, c) => n + c.points.length, 0)} sensores`
+    : perCable
+      ? `${cables} ${cables === 1 ? "cabo" : "cabos"} · ${cables * perCable} sensores de temperatura (${perCable} por cabo), ${cables} de umidade e ${cables} de CO₂`
+      : "Preencha a altura para ver quantos sensores entram.";
+
+  const save = async () => {
     setTried(true);
-    if (invalid) return;
-    if (silo) {
-      editSilo(silo.id, { name, grain: draft.grain, capacityT: capacity, height, diameter });
-      toast.success(`${name} atualizado`, { description: "As outras telas já mostram as novas medidas." });
-    } else {
-      addSilo({ name, grain: draft.grain, capacityT: capacity, height, diameter, cables: Number(draft.cables) as 1 | 3 | 5, level, state: draft.state });
-      toast.success(`${name} criado`, { description: "Já aparece no Início e nas outras telas." });
+    if (invalid || saving) return;
+    setSaving(true);
+    try {
+      if (silo) {
+        await updateSiloData(silo.id, { name, grain: draft.grain, capacityT: capacity, height, diameter });
+        toast.success(`${name} atualizado`, { description: "As outras telas já mostram as novas medidas." });
+      } else {
+        await createSilo({ name, grain: draft.grain, capacityT: capacity, height, diameter, cables: cables as 1 | 3 | 5, level, state: draft.state });
+        toast.success(`${name} criado`, { description: "Já aparece no Início e nas outras telas." });
+      }
+      onOpenChange(false);
+    } catch (e) {
+      toast.error(editing ? "Não deu para salvar o silo" : "Não deu para criar o silo", { description: e instanceof Error ? e.message : undefined });
+    } finally {
+      setSaving(false);
     }
-    onOpenChange(false);
   };
 
   return (
@@ -122,38 +152,42 @@ const SiloFormDialog = ({ open, onOpenChange, silo }: Props) => {
             </Field>
           </div>
           <div className="grid grid-cols-3 gap-3">
-            <Field label="Capacidade (t)" htmlFor="silo-cap" error={show("capacityT")}>
-              <Input id="silo-cap" type="number" inputMode="decimal" min={1} step={10} value={draft.capacityT} onChange={(e) => set({ capacityT: e.target.value })} className="h-9 tabular-nums" />
+            <Field label="Capacidade" htmlFor="silo-cap" error={show("capacityT")}>
+              <UnitInput id="silo-cap" unit="t" min={1} step={10} value={draft.capacityT} onChange={(e) => set({ capacityT: e.target.value })} />
             </Field>
-            <Field label="Altura (m)" htmlFor="silo-height" error={show("height")}>
-              <Input id="silo-height" type="number" inputMode="decimal" min={3} max={40} step={0.5} value={draft.height} onChange={(e) => set({ height: e.target.value })} className="h-9 tabular-nums" />
+            <Field label="Altura" htmlFor="silo-height" error={show("height")}>
+              <UnitInput id="silo-height" unit="m" min={3} max={40} step={0.5} value={draft.height} onChange={(e) => set({ height: e.target.value })} />
             </Field>
-            <Field label="Diâmetro (m)" htmlFor="silo-diam" error={show("diameter")}>
-              <Input id="silo-diam" type="number" inputMode="decimal" min={1} step={0.5} value={draft.diameter} onChange={(e) => set({ diameter: e.target.value })} className="h-9 tabular-nums" />
+            <Field label="Diâmetro" htmlFor="silo-diam" error={show("diameter")}>
+              <UnitInput id="silo-diam" unit="m" min={1} step={0.5} value={draft.diameter} onChange={(e) => set({ diameter: e.target.value })} />
             </Field>
           </div>
-          <Field label="Cabos de sensores" hint={editing ? "Cabos são instalação: para mudar, fale com o suporte." : "Nossa equipe instala os cabos e sensores."}>
+          <Field
+            label="Cabos de sensores"
+            hint={editing ? "Cabos são instalação: para mudar, fale com o suporte." : "Os cabos dentro do silo são colocados por um técnico habilitado; a gente acompanha."}
+          >
             {editing ? (
-              <p className="text-sm font-medium tabular-nums">
-                {draft.cables} {draft.cables === "1" ? "cabo" : "cabos"} · {silo?.cables.reduce((n, c) => n + c.points.length, 0)} sensores
-              </p>
+              <p className="text-sm font-medium tabular-nums">{sensorsText}</p>
             ) : (
-              <Segmented<Cables>
-                label="Cabos"
-                value={draft.cables}
-                onChange={(cables) => set({ cables })}
-                options={[
-                  { value: "1", label: "1 cabo" },
-                  { value: "3", label: "3 cabos" },
-                  { value: "5", label: "5 cabos" },
-                ]}
-              />
+              <div className="space-y-1.5">
+                <Segmented<Cables>
+                  label="Cabos"
+                  value={draft.cables}
+                  onChange={(cables) => set({ cables })}
+                  options={[
+                    { value: "1", label: "1 cabo" },
+                    { value: "3", label: "3 cabos" },
+                    { value: "5", label: "5 cabos" },
+                  ]}
+                />
+                <p className="text-xs text-muted-foreground tabular-nums">{sensorsText}</p>
+              </div>
             )}
           </Field>
           {!editing && (
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Nível atual do grão (m)" htmlFor="silo-level" hint="Opcional: deixe vazio se o silo está vazio" error={show("level")}>
-                <Input id="silo-level" type="number" inputMode="decimal" min={0} step={0.5} value={draft.level} onChange={(e) => set({ level: e.target.value })} className="h-9 tabular-nums" />
+            <div className="grid gap-3 border-t-2 border-primary/35 pt-3 sm:grid-cols-2">
+              <Field label="Nível atual do grão" htmlFor="silo-level" hint="Opcional: deixe vazio se o silo está vazio" error={show("level")}>
+                <UnitInput id="silo-level" unit="m" min={0} step={0.5} value={draft.level} onChange={(e) => set({ level: e.target.value })} />
               </Field>
               <Field label="Situação" htmlFor="silo-state">
                 <Select value={draft.state} onValueChange={(state) => set({ state: state as SiloState })}>
@@ -173,11 +207,11 @@ const SiloFormDialog = ({ open, onOpenChange, silo }: Props) => {
           )}
         </div>
         <DialogFooter>
-          <Button variant="ghost" className={SOFT_HOVER} onClick={() => onOpenChange(false)}>
+          <Button variant="ghost" className={`h-9 ${SOFT_HOVER}`} onClick={() => onOpenChange(false)}>
             Cancelar
           </Button>
-          <Button onClick={save}>
-            <Check /> {editing ? "Salvar" : "Criar silo"}
+          <Button className="h-9" onClick={() => void save()} disabled={saving}>
+            {editing ? <Check /> : <Plus />} {saving ? "Salvando…" : editing ? "Salvar" : "Criar silo"}
           </Button>
         </DialogFooter>
       </DialogContent>

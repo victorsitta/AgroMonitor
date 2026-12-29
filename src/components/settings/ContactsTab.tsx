@@ -1,6 +1,6 @@
 /** quem é avisado e em que ordem, mais as preferências de aviso */
 import { useState, type ReactNode } from "react";
-import { ArrowDown, ArrowUp, Bell, Pencil, Plus, Send, Trash2, Users } from "lucide-react";
+import { ArrowDown, ArrowUp, Bell, Mail, Pencil, Plus, Send, Trash2, Users } from "lucide-react";
 import { toast } from "sonner";
 import Chip from "@/components/app/Chip";
 import Empty from "@/components/app/Empty";
@@ -24,14 +24,15 @@ function ContactRow({ contact, index, total, onEdit, onRemove }: { contact: Cont
     moveContact(contact.id, dir);
     toast(`${contact.name} agora é o ${index + 1 + dir}º`, { description: "A ordem de aviso já mudou." });
   };
+  const arrow = "grid h-7 w-7 place-items-center text-muted-foreground outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40";
   return (
-    <li className="flex items-center gap-2 px-3 py-2">
+    <li className="flex items-center gap-2.5 px-3 py-2">
       <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-primary/10 text-xs font-bold text-primary tabular-nums">{index + 1}</span>
       <div className="min-w-0 flex-1 text-sm">
         <p className="flex flex-wrap items-center gap-x-2">
           <span className="font-semibold">{contact.name}</span>
           {contact.role && <span className="text-muted-foreground">{contact.role}</span>}
-          <span className="text-muted-foreground tabular-nums">{contact.phone}</span>
+          <span className="whitespace-nowrap text-muted-foreground tabular-nums">{contact.phone}</span>
         </p>
         <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
           {contact.channels.map((ch) => {
@@ -42,20 +43,23 @@ function ContactRow({ contact, index, total, onEdit, onRemove }: { contact: Cont
               </span>
             );
           })}
-          <Chip tone={contact.hours === "sempre" ? "green" : "slate"}>{contact.hours === "sempre" ? "sempre" : "só de dia"}</Chip>
+          <Chip tone={contact.hours === "sempre" ? "green" : "slate"}>{contact.hours === "sempre" ? "a qualquer hora" : "só de dia"}</Chip>
         </p>
       </div>
-      <div className="flex shrink-0 items-center">
-        <Button variant="ghost" size="icon" className={cn("h-7 w-7 text-muted-foreground", SOFT_HOVER)} aria-label={`Subir ${contact.name}`} disabled={index === 0} onClick={() => move(-1)}>
-          <ArrowUp />
-        </Button>
-        <Button variant="ghost" size="icon" className={cn("h-7 w-7 text-muted-foreground", SOFT_HOVER)} aria-label={`Descer ${contact.name}`} disabled={index === total - 1} onClick={() => move(1)}>
-          <ArrowDown />
-        </Button>
+      <div className="flex shrink-0 items-center gap-1">
+        {/* um controle só para a ordem: subir e descer juntos */}
+        <span role="group" aria-label={`Ordem de ${contact.name}`} className="inline-flex overflow-hidden rounded-md border border-input bg-background divide-x divide-input">
+          <button type="button" className={cn(arrow, SOFT_HOVER)} aria-label={`Subir ${contact.name} na ordem`} title="Subir" disabled={index === 0} onClick={() => move(-1)}>
+            <ArrowUp className="h-4 w-4" aria-hidden />
+          </button>
+          <button type="button" className={cn(arrow, SOFT_HOVER)} aria-label={`Descer ${contact.name} na ordem`} title="Descer" disabled={index === total - 1} onClick={() => move(1)}>
+            <ArrowDown className="h-4 w-4" aria-hidden />
+          </button>
+        </span>
         <MoreMenu
           title={contact.name}
           label={`Mais ações de ${contact.name}`}
-          className="ml-1 h-7 w-7"
+          className="h-7 w-7"
           items={[
             { label: "Editar", icon: Pencil, onSelect: onEdit },
             "sep",
@@ -116,15 +120,30 @@ const ContactsTab = () => {
             <Button size="sm" className="h-7 text-xs" onClick={openNew}>
               <Plus /> Adicionar contato
             </Button>
-            <Button size="sm" variant="outline" className={cn("h-7 text-xs max-sm:hidden", SOFT_HOVER)} onClick={() => sendTestAlert(contacts)}>
-              <Send /> Testar aviso
-            </Button>
+            <MoreMenu
+              title="Avisos"
+              className="h-7 w-7"
+              items={[
+                { label: "Testar aviso", icon: Send, onSelect: () => sendTestAlert(contacts) },
+                "sep",
+                { label: "E-mails da fazenda", icon: Mail, to: "/dashboard/settings?aba=emails" },
+              ]}
+            />
           </div>
         }
         bodyClassName=""
       >
         {contacts.length === 0 ? (
-          <Empty icon={Users} title="Ninguém cadastrado" text="Sem contato, o aviso não chega a ninguém." action={<Button size="sm" className="h-8" onClick={openNew}>Adicionar</Button>} />
+          <Empty
+            icon={Users}
+            title="Ninguém cadastrado"
+            text="Sem contato, o aviso não chega a ninguém."
+            action={
+              <Button size="sm" className="h-8" onClick={openNew}>
+                <Plus /> Adicionar contato
+              </Button>
+            }
+          />
         ) : (
           <ol className="divide-y divide-primary/25">
             {contacts.map((c, i) => (
@@ -137,7 +156,7 @@ const ContactsTab = () => {
         </p>
       </Panel>
 
-      <Panel icon={Bell} title="Preferências" bodyClassName="">
+      <Panel icon={Bell} title="Preferências de aviso" bodyClassName="">
         <ul className="divide-y divide-primary/25">
           <Pref id="pref-daily" label="Resumo diário" hint="Uma mensagem por dia com a situação de todos os silos" checked={notify.dailySummary} onChange={(v) => setNotify({ dailySummary: v }, v ? `Resumo diário ligado, às ${notify.dailyAt}` : "Resumo diário desligado")}>
             <Input
@@ -149,14 +168,9 @@ const ContactsTab = () => {
               className="h-8 w-28 text-xs tabular-nums"
             />
           </Pref>
-          <Pref id="pref-night" label="Avisos de Atenção também à noite" hint="Os críticos vão sempre, a qualquer hora" checked={notify.attentionAtNight} onChange={(v) => setNotify({ attentionAtNight: v }, v ? "Atenção avisa também à noite" : "Atenção só de dia")} />
+          <Pref id="pref-night" label="Avisos de atenção também à noite" hint="Os críticos vão sempre, a qualquer hora" checked={notify.attentionAtNight} onChange={(v) => setNotify({ attentionAtNight: v }, v ? "Avisos de atenção também à noite" : "Avisos de atenção só de dia")} />
           <Pref id="pref-sound" label="Som no celular" hint="Toca mesmo no silencioso para avisos críticos" checked={notify.sound} onChange={(v) => setNotify({ sound: v }, v ? "Som ligado" : "Som desligado")} />
         </ul>
-        <div className="border-t-2 border-primary/35 px-3 py-2 sm:hidden">
-          <Button size="sm" variant="outline" className={cn("h-8", SOFT_HOVER)} onClick={() => sendTestAlert(contacts)}>
-            <Send /> Testar aviso
-          </Button>
-        </div>
       </Panel>
 
       <ContactDialog open={dialog} onOpenChange={setDialog} contact={editing} />
@@ -169,7 +183,7 @@ const ContactsTab = () => {
           <AlertDialogFooter>
             <AlertDialogCancel className={SOFT_HOVER}>Cancelar</AlertDialogCancel>
             <AlertDialogAction onClick={confirmRemove} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-              Remover
+              <Trash2 className="h-4 w-4" aria-hidden /> Remover
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
