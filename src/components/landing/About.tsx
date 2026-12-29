@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ChevronDown, HardHat, MessageCircle, Package } from "lucide-react";
-import { CNPJ, CNPJ_EXAMPLE, WHATSAPP, WHATSAPP_LABEL } from "./company";
+import { WHATSAPP, WHATSAPP_LABEL } from "./company";
 import Scene from "./Scene";
 import Title from "./Title";
 
@@ -17,12 +17,10 @@ const FACTS = [
 const FAQ = [
   ["Quem instala?", "Você: a central e o sensor do ar seguem o nosso guia, e a gente acompanha pelo WhatsApp. Os cabos dentro do silo ficam com um técnico habilitado da sua confiança. Nós enviamos o kit e cuidamos do monitoramento."],
   ["Internet fraca?", "A central pode usar Wi-Fi ou chip de celular. Conferimos o sinal no local antes de fechar o orçamento."],
-  ["Evita estragar?", "Ele avisa que algo mudou. Quem age é você, com o seu responsável técnico."],
   ["E se parar de funcionar?", "A central avisa quando um cabo para de responder. Acompanhamos e resolvemos com você."],
   ["Quanto tempo leva?", "Do orçamento aprovado ao kit na fazenda, poucas semanas; o prazo exato vai escrito no orçamento. Montar e ligar costuma levar um dia."],
   ["Serve no meu silo?", "Silo metálico, de concreto ou graneleiro, fundo plano ou cônico: o cabo é feito na medida do seu. Mandamos a lista de medidas antes."],
   ["E o cabo na colheita?", "Fica preso no teto e dentro da massa; você carrega e descarrega normalmente. Se um cabo romper, a central avisa e a troca sai com cobertura."],
-  ["Dá para começar com um silo?", "Dá. Muita gente começa pelo silo que mais preocupa e cresce depois; a central aceita mais cabos."],
   ["Tem fidelidade?", "Não. O acompanhamento é mês a mês: para quando você quiser, e o kit continua seu."],
 ];
 
@@ -34,17 +32,17 @@ const About = () => {
         <div className="lp-about-say">
           <Title tag="Quem somos" lead="Uma equipe pequena," mark="só de grão guardado." stack />
           <p className="lp-side-lead">Fazemos uma coisa só: deixar o produtor saber o que acontece dentro do silo sem subir nele. Em três partes, é assim que funciona com a gente:</p>
-          <ul className="lp-about-facts">
-            {FACTS.map(([Icon, title, text]) => (
+          <ol className="lp-about-facts">
+            {FACTS.map(([Icon, title, text], i) => (
               <li key={title}>
-                <i><Icon size={18} strokeWidth={1.8} aria-hidden="true" /></i>
+                <i><Icon size={18} strokeWidth={1.8} aria-hidden="true" /><em>{i + 1}</em></i>
                 <div>
                   <b>{title}</b>
                   <p>{text}</p>
                 </div>
               </li>
             ))}
-          </ul>
+          </ol>
           <p className="lp-about-now">
             <b>Estamos começando em 2026.</b> As primeiras fazendas entram com acompanhamento de perto e preço de partida. Quer ser uma delas?
           </p>
@@ -56,7 +54,6 @@ const About = () => {
             </span>
             <ChevronDown size={18} className="lp-about-wa-go" aria-hidden="true" />
           </a>
-          <p className="lp-side-note lp-about-cnpj">AgroMonitor, CNPJ {CNPJ}{CNPJ_EXAMPLE && " (exemplo)"}</p>
         </div>
 
         <div className="lp-faq-list">
@@ -70,6 +67,7 @@ const About = () => {
               <p>{answer}</p>
             </div>
           ))}
+          <p className="lp-faq-more">Outra dúvida? Pergunte no WhatsApp: respondemos no mesmo dia útil.</p>
         </div>
       </div>
     </Scene>

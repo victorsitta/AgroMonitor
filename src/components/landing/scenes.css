@@ -311,12 +311,14 @@
 .lp-scene.lp-dark .lp-side-lead, .lp-scene.lp-dark .lp-side-note { color: rgba(255, 255, 255, 0.72); }
 .lp-about { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: clamp(3rem, 7vw, 7rem); align-items: start; max-width: 1120px; margin: 0 auto; }
 .lp-about-say .lp-side-lead { margin-bottom: 1.6rem; }
-.lp-about-facts { margin: 0 0 1.6rem; padding: 0; list-style: none; border-top: 1px solid rgba(255, 255, 255, 0.14); }
-.lp-about-facts li { display: flex; gap: 1rem; align-items: flex-start; padding: 1rem 0; border-bottom: 1px solid rgba(255, 255, 255, 0.14); }
-.lp-about-facts i { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 11px; background: rgba(143, 227, 184, 0.14); color: #8fe3b8; }
-.lp-about-facts b { display: block; margin-bottom: 0.2rem; font-family: "Space Grotesk", sans-serif; font-size: 1.05rem; font-weight: 700; letter-spacing: -0.02em; }
-.lp-about-facts p { margin: 0; font-size: 0.88rem; line-height: 1.5; color: rgba(255, 255, 255, 0.72); }
-.lp-about-now { margin: 0 0 1.4rem; padding: 0.9rem 1.1rem; border-left: 3px solid #8fe3b8; border-radius: 0 14px 14px 0; background: rgba(143, 227, 184, 0.1); font-size: 0.92rem; line-height: 1.5; color: rgba(255, 255, 255, 0.85); }
+.lp-about-facts { margin: 0 0 1.2rem; padding: 0.2rem 1.2rem; list-style: none; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 20px; background: rgba(255, 255, 255, 0.05); }
+.lp-about-facts li { display: flex; gap: 1rem; align-items: flex-start; padding: 0.95rem 0; }
+.lp-about-facts li + li { border-top: 1px solid rgba(255, 255, 255, 0.12); }
+.lp-about-facts i { position: relative; flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: rgba(143, 227, 184, 0.14); color: #8fe3b8; }
+.lp-about-facts i em { position: absolute; right: -6px; top: -6px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: #8fe3b8; color: #0a3324; font-style: normal; font-size: 0.66rem; font-weight: 700; }
+.lp-about-facts b { display: block; margin-bottom: 0.15rem; font-family: "Space Grotesk", sans-serif; font-size: 1.02rem; font-weight: 700; letter-spacing: -0.02em; }
+.lp-about-facts p { margin: 0; font-size: 0.86rem; line-height: 1.5; color: rgba(255, 255, 255, 0.72); }
+.lp-about-now { margin: 0 0 1.2rem; padding: 0.8rem 1.1rem; border-left: 3px solid #8fe3b8; border-radius: 0 14px 14px 0; background: rgba(143, 227, 184, 0.1); font-size: 0.9rem; line-height: 1.5; color: rgba(255, 255, 255, 0.85); }
 .lp-about-now b { color: #fff; }
 .lp-about-wa { display: flex; align-items: center; gap: 0.9rem; width: 100%; padding: 0.8rem 1rem; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.07); color: #fff; transition: background 0.2s, border-color 0.2s; }
 .lp-about-wa:hover { background: rgba(255, 255, 255, 0.12); border-color: rgba(143, 227, 184, 0.55); }
@@ -325,7 +327,7 @@
 .lp-about-wa small { display: block; font-size: 0.78rem; color: rgba(255, 255, 255, 0.65); }
 .lp-about-wa-go { margin-left: auto; color: #8fe3b8; transform: rotate(-90deg); transition: transform 0.25s; }
 .lp-about-wa:hover .lp-about-wa-go { transform: rotate(-90deg) translateY(3px); }
-.lp-about-cnpj { margin: 0.8rem 0 0; font-size: 0.74rem; }
+.lp-faq-more { margin: 0.9rem 0 0.6rem; font-size: 0.82rem; line-height: 1.5; color: rgba(255, 255, 255, 0.6); }
 .lp .lp-btn.light { background: #fff; border-color: #fff; color: var(--green); }
 .lp .lp-btn.light:hover { background: #e5f5ed; border-color: #e5f5ed; }
 /* as dúvidas, uma embaixo da outra; a aberta mostra a resposta */
