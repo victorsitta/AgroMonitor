@@ -28,8 +28,8 @@ const Index = () => {
         <Hero />
         <Story />
         <div className="lp-rest">
-          <About />
           <Field />
+          <About />
           <Prices />
           <Quote />
         </div>
