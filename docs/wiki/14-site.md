@@ -65,7 +65,7 @@ A primeira tela, com um vídeo de fundo.
 | **Pedir orçamento** | Desce até o formulário de orçamento. |
 | **Ver como funciona** | Desce até a história e abre o passo 1. |
 
-A abertura começa com uma foto leve (a primeira imagem do vídeo). O vídeo só é baixado depois que a página carregou, surge por cima da foto e fica guardado no aparelho para as próximas visitas. O celular em pé recebe uma versão recortada e menor. Quem está em internet muito fraca ou pediu para economizar dados fica só com a foto.
+A abertura começa com uma foto leve (a primeira imagem do vídeo). O vídeo só é baixado depois que a página carregou, surge por cima da foto e fica guardado no aparelho para as próximas visitas. O celular em pé recebe uma versão recortada e menor. Quem está em 2G ou pediu para economizar dados fica só com a foto.
 
 O vídeo roda sem som e em repetição. Ele para sozinho quando a abertura sai da tela. Para quem pediu menos movimento no aparelho, o vídeo nem começa e fica a imagem parada.
 

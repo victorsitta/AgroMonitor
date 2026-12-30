@@ -8,10 +8,11 @@ export const HARVEST = { small: "/midia/colheita-celular-1", large: "/midia/colh
 
 const CACHE = "videos";
 
-/** quem pediu para economizar dados, ou está em internet muito fraca, fica só com a imagem */
+/** quem pediu para economizar dados, ou está em 2G, fica só com a imagem.
+    "3g" não conta: o navegador chama assim qualquer internet que demora um pouco a responder, mesmo Wi-Fi bom */
 export const canStream = () => {
   const net = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
-  return !net?.saveData && !/2g|3g/.test(net?.effectiveType ?? "");
+  return !net?.saveData && !/2g/.test(net?.effectiveType ?? "");
 };
 
 /** roda depois que a página terminou de carregar, para não disputar a internet com a primeira tela */

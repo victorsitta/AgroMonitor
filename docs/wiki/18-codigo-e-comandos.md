@@ -372,6 +372,7 @@ O que fica guardado no aparelho:
 - As chamadas ao banco nunca ficam em cache. Leitura velha parecendo nova é pior que erro.
 - A navegação tenta a rede primeiro e espera até 4 segundos. Sem rede, usa o que tem salvo.
 - As fontes do Google ficam em cache.
+- `public/assets/hero.mp4` e `hero.jpg` não são mais usados pelo site novo. Ficam porque aparelhos com a versão antiga guardada ainda pedem esses arquivos.
 - As fotos do site e do login ficam em cache por 30 dias. O vídeo da abertura é guardado pela própria página (`src/components/landing/media.ts`).
 - O `public/_headers` diz ao Cloudflare para o navegador guardar o que está em `public/midia/` por 30 dias. Ao trocar uma foto ou um vídeo, mude o número no fim do nome do arquivo (e em `media.ts` e `index.html`).
 

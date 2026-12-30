@@ -82,6 +82,8 @@ export default defineConfig(({ mode }) => ({
         cleanupOutdatedCaches: true,
         importScripts: ["sw-notify.js"],
         navigateFallback: null,
+        // sem isto, "/" sairia sempre do que está guardado e quem já entrou na plataforma veria o site antigo
+        directoryIndex: null,
         runtimeCaching: [
           // chamadas ao banco nunca ficam em cache: leitura velha parecendo nova é pior que erro
           { urlPattern: ({ url }) => /\/(rest|auth|functions|realtime|storage)\/v\d+\//.test(url.pathname), handler: "NetworkOnly" },

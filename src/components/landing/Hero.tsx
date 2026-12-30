@@ -44,7 +44,13 @@ const Hero = () => {
       rootMargin: "-97% 0px 0px 0px",
     });
     io.observe(el);
-    return () => io.disconnect();
+    // iPhone economizando bateria não deixa o vídeo começar sozinho: começa no primeiro toque
+    const touch = () => el.paused && el.getBoundingClientRect().bottom > 0 && el.play()?.catch(() => {});
+    window.addEventListener("touchend", touch, { once: true, passive: true });
+    return () => {
+      io.disconnect();
+      window.removeEventListener("touchend", touch);
+    };
   }, [src]);
 
   return (
