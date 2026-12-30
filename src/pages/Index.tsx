@@ -12,6 +12,7 @@ import "@/components/landing/story.css";
 import "@/components/landing/hero.css";
 import "@/components/landing/title.css";
 import "@/components/landing/scenes.css";
+import "@/components/landing/phone.css";
 
 const Index = () => {
   const { hash } = useLocation();

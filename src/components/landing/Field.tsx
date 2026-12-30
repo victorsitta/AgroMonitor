@@ -1,6 +1,7 @@
 import { ArrowUpRight } from "lucide-react";
 import { photo, PHOTOS } from "@/components/auth/photos";
 import Scene from "./Scene";
+import SiloPoints from "./SiloPoints";
 import Title from "./Title";
 
 /** fonte: IN MAPA 29/2011 (certificação de armazéns). É referência técnica: a certificação é voluntária (plano/01 e plano/15), não dizer que obriga o produtor */
@@ -22,11 +23,13 @@ const SiloMarks = () => (
 );
 
 const Field = () => (
-  <Scene id="norma" flip layout="wide" frame={<img src={photo(PHOTOS.silos, 1400)} alt="Silos metálicos com a luz do fim da tarde" loading="lazy" />} tag="Referência do Ministério da Agricultura">
+  <Scene id="norma" flip layout="wide" frame={<img src={photo(PHOTOS.silos, 1400)} srcSet={[480, 800, 1400].map((w) => `${photo(PHOTOS.silos, w)} ${w}w`).join(", ")} sizes="(max-width: 899px) 100vw, 46vw" decoding="async" alt="Silos metálicos com a luz do fim da tarde" loading="lazy" />} tag="Referência do Ministério da Agricultura">
     <Title tag="A medida certa" lead="Quantos pontos" mark="o seu silo precisa?" stack />
-    <p className="lp-side-lead">Usamos como base a Instrução Normativa 29/2011, que o Ministério da Agricultura criou para certificar armazéns. Ela não obriga quem guarda só o próprio grão, mas é uma boa medida.</p>
+    <SiloPoints />
+    <p className="lp-side-lead lp-only-phone">A conta segue a Instrução Normativa 29/2011, do Ministério da Agricultura. É uma referência: não obriga quem guarda só o próprio grão.</p>
+    <p className="lp-side-lead lp-not-phone">Usamos como base a Instrução Normativa 29/2011, que o Ministério da Agricultura criou para certificar armazéns. Ela não obriga quem guarda só o próprio grão, mas é uma boa medida.</p>
 
-    <div className="lp-big">
+    <div className="lp-big lp-not-phone">
       <strong>1</strong>
       <span>
         ponto de medição
@@ -36,7 +39,7 @@ const Field = () => (
       <SiloMarks />
     </div>
 
-    <dl className="lp-facts">
+    <dl className="lp-facts lp-not-phone">
       <div>
         <dt>Na prática</dt>
         <dd>Um silo de 500 t de soja tem perto de 650 m³. São pelo menos 5 pontos.</dd>

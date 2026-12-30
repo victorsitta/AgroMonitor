@@ -1,0 +1,261 @@
+/* Celular e tablet em pé: a mesma página, com menos texto junto. Vem depois de todos os outros estilos da landing.
+   Regras: a simulação e os dados cabem na mesma tela; lista longa vira cartão que passa, aba ou botão que abre. */
+.lp .lp-only-phone { display: none; }
+.lp-sheet-tabs, .lp .lp-short { display: none; }
+.lp .lp-short, .lp .lp-long { font-style: normal; }
+
+@media (max-width: 899px), (min-width: 900px) and (orientation: portrait) {
+  .lp .lp-not-phone { display: none; }
+  .lp p.lp-only-phone, .lp div.lp-only-phone { display: block; }
+  .lp span.lp-only-phone { display: inline; }
+  .lp-scene:not(.lp-story) .lp-scene-in { padding-block: 2.2rem; }
+
+  /* ---- abertura ---- */
+  .lp-top-cable { align-items: center; padding: 0.8rem 1rem; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 18px; background: rgba(10, 18, 12, 0.42); backdrop-filter: blur(8px); }
+  .lp-top-cable .lp-cable svg { height: 104px; }
+  .lp-top-cable p { margin: 0; font-size: 0.88rem; }
+  .lp-top-promises li, .lp-top-promises li + li { flex-direction: column; align-items: center; gap: 0.35rem; text-align: center; }
+  .lp-top-promises svg { width: 20px; height: 20px; padding: 0; }
+  .lp-top-promises small { display: none; }
+
+  /* ---- história: silo, dados e comandos numa tela só ---- */
+  .lp .lp-story .lp-scene-in { gap: 0.7rem; height: 100vh; height: 100svh; min-height: 520px; padding: 4.5rem var(--edge) calc(0.7rem + env(safe-area-inset-bottom)); }
+  /* o cartão tem a altura do maior passo; o silo fica com todo o resto */
+  .lp .lp-story .lp-frame { flex: 1 1 0; min-height: 0; }
+  .lp .lp-story .lp-side { flex: none; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; }
+  .lp .lp-story .lp-cards { grid-template-columns: minmax(0, 1fr); touch-action: pan-y; }
+  .lp .lp-cards .lp-step, .lp .lp-cards .lp-step + .lp-step { align-items: stretch; width: 100%; margin: 0; }
+  .lp .lp-cards .lp-panel { display: flex; flex-direction: column; gap: 0.7rem; max-width: none; padding: 0.95rem 1rem; border-radius: 22px; background: rgba(255, 255, 255, 0.86); }
+  .lp .lp-cards .lp-panel > * { margin: 0; }
+  .lp .lp-cards .lp-panel > .lp-kicker { margin: 0; font-size: 0.76rem; }
+  .lp .lp-cards .lp-panel > .lp-kicker span { width: 22px; height: 22px; font-size: 0.66rem; }
+  .lp .lp-kicker small.lp-only-phone { display: block; order: 1; font-size: 0.7rem; font-weight: 500; color: var(--soft); }
+  .lp .lp-cards .lp-panel h2 { margin: 0; padding: 0; border: 0; font-size: clamp(1.18rem, 5.6vw, 1.9rem); }
+  /* o que só repete o que o silo e os números já mostram fica para o computador */
+  .lp .lp-cards .lp-panel > :is(.lp-gain, .lp-foot, .lp-small, .lp-sim-text) { display: none; }
+  .lp .lp-story-nav { margin-top: 0.6rem; padding-top: 0; border-top: 0; }
+  .lp .lp-story-arrow { flex: none; width: 42px; height: 42px; }
+  .lp .lp-story-dots { flex: 1; justify-content: center; }
+  .lp-story-dots button { padding: 0.9rem 0.2rem; }
+  .lp .lp-story-play { min-height: 42px; }
+
+  /* 1: os três cabos */
+  .lp .lp-cards .lp-panel > p.lp-inside, .lp .lp-cards .lp-panel > p.lp-kit-hint { display: block !important; }
+  .lp .lp-panel > p.lp-inside:not(.lp-kicker) { margin: 0; font-size: 0.86rem; line-height: 1.45; }
+  .lp .lp-cards .lp-cables { flex: 1; align-content: center; justify-content: space-around; padding: 0.75rem 0.4rem; border: 1px solid var(--line); border-radius: 16px; background: #fbf7f1; }
+  .lp-cables .lp-cable svg { height: 92px; }
+  .lp-cables > p { display: none; }
+
+  /* 2: a simulação */
+  .lp .lp-sim-pick.small { gap: 0.4rem; margin: 0; }
+  .lp .lp-sim-pick.small button { min-height: 52px; gap: 0.2rem; padding: 0.35rem 0.25rem; }
+  .lp .lp-sim-pick.small b { font-size: 0.72rem; line-height: 1.15; }
+  .lp .lp-sim-box { display: flex; flex: 1; flex-direction: column; justify-content: center; gap: 0.6rem; }
+  .lp .lp-story .lp-sim-box > * { margin: 0; }
+  .lp .lp-story .lp-sim-now { align-items: center; }
+  .lp .lp-story .lp-sim-now strong { font-size: 2rem; }
+  .lp .lp-story .lp-sim-now svg { height: 44px; }
+  .lp .lp-story .lp-sim-player button { width: 40px; height: 40px; }
+  .lp .lp-story .lp-sim-alert { justify-content: center; width: 100%; padding: 0.5rem 0.85rem; background: #eef5f1; font-size: 0.84rem; }
+  .lp .lp-story .lp-sim-alert.on { background: var(--red); }
+
+  /* 3: as peças, grandes */
+  .lp .lp-cards .lp-kit { flex: 1; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+  .lp .lp-cards .lp-kit button { display: flex; align-items: center; gap: 0.5rem; padding: 0.3rem 0.5rem; border-color: var(--line); border-radius: 14px; text-align: left; }
+  .lp .lp-kit figure { flex: none; width: 54px; height: 64px; margin: 0; background: none; }
+  .lp .lp-kit img { width: 60px; height: 60px; max-width: none; }
+  .lp .lp-kit b { flex: 1; padding: 0; font-size: 0.86rem; }
+  .lp .lp-kit small { display: none; }
+  .lp .lp-cards .lp-panel > p.lp-kit-hint { font-size: 0.76rem; }
+
+  /* 4: do pedido ao silo ligado */
+  .lp .lp-cards .lp-steps-list { flex: 1; align-content: space-around; gap: 0.5rem; }
+  .lp .lp-steps-list li { align-items: center; }
+  .lp .lp-steps-list li:not(:last-child)::before { top: 50%; bottom: calc(-50% - 0.5rem); z-index: 0; }
+  .lp .lp-steps-list > li > span { position: relative; z-index: 1; }
+  .lp .lp-steps-list b { padding: 0; font-size: 0.9rem; line-height: 1.3; }
+  .lp .lp-steps-list small { padding: 0.15rem 0.55rem; border-radius: 99px; background: #e3f1e9; font-size: 0.68rem; line-height: 1.4; color: var(--green); opacity: 1; }
+  .lp .lp-steps-list small.tech { background: #fff3dc; color: var(--amber); }
+  .lp .lp-panel .lp-steps-list p { font-size: 0.76rem; line-height: 1.35; }
+
+  /* 5: o aviso */
+  .lp .lp-readings span { width: 34px; height: 30px; margin-top: 9px; }
+  .lp .lp-readings span::before { height: 9px; }
+  .lp .lp-readings strong { margin-top: 0.15rem; font-size: 0.98rem; line-height: 1.2; }
+  .lp .lp-chat { max-width: none; padding: 0.6rem 0.8rem; }
+  .lp .lp-chat header { margin-bottom: 0.2rem; }
+  .lp .lp-chat > p { font-size: 0.82rem; line-height: 1.35; }
+  .lp .lp-chat footer { margin-top: 0.35rem; padding-top: 0.35rem; }
+  .lp .lp-panel .lp-story-cta .lp-btn { margin: 0; min-height: 44px; }
+
+  /* ---- a conta dos pontos ---- */
+  .lp .lp-scene:not(.lp-story) .lp-frame { flex: none; height: clamp(120px, 18svh, 260px); }
+  .lp-points { width: 100%; margin: 0.2rem 0 1rem; padding: 1.1rem; border: 1px solid rgba(96, 52, 20, 0.16); border-radius: 22px; background: #fff; box-shadow: 0 34px 56px -44px rgba(96, 52, 20, 0.75); }
+  .lp-points-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 1rem; }
+  .lp-points svg { display: block; width: 100%; max-width: 170px; margin: 0 auto; }
+  .lp-points svg path, .lp-points svg rect { fill: none; stroke: rgba(17, 41, 31, 0.45); stroke-width: 1.6; stroke-linejoin: round; }
+  .lp-points svg .grain { fill: rgba(224, 164, 48, 0.3); stroke: none; }
+  .lp-points svg line { stroke: rgba(17, 41, 31, 0.3); stroke-width: 1.2; }
+  .lp-points svg circle { fill: var(--green); animation: lp-fade 0.35s ease; }
+  .lp-points-top small, .lp-points-top span { display: block; font-size: 0.86rem; color: var(--soft); }
+  .lp-points-top strong { display: block; font-family: "Space Grotesk", sans-serif; font-size: 4rem; line-height: 0.95; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; color: var(--green); }
+  .lp-points label { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; margin-top: 0.8rem; font-size: 0.92rem; }
+  .lp-points label small { font-size: 0.78rem; color: var(--soft); }
+  .lp-points input { -webkit-appearance: none; appearance: none; width: 100%; height: 36px; margin: 0; background: linear-gradient(90deg, var(--green) var(--p), rgba(96, 52, 20, 0.18) var(--p)) center / 100% 6px no-repeat; cursor: pointer; touch-action: pan-y; }
+  .lp-points input::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; border: 6px solid var(--green); border-radius: 50%; background: #fff; box-shadow: 0 4px 10px -4px rgba(16, 52, 36, 0.7); }
+  .lp-points input::-moz-range-thumb { width: 16px; height: 16px; border: 6px solid var(--green); border-radius: 50%; background: #fff; }
+  .lp-points-rule { margin: 0.4rem 0 0; padding-top: 0.7rem; border-top: 1px dashed rgba(96, 52, 20, 0.24); font-size: 0.8rem; color: var(--soft); }
+  .lp-points-rule b { color: var(--text); }
+  #norma .lp-side-lead { margin-bottom: 0.7rem; font-size: 0.84rem; }
+
+  /* ---- quem somos: cartões que passam para o lado ---- */
+  .lp-about-say .lp-side-lead { margin-bottom: 1rem; }
+  .lp .lp-about-facts { display: flex; gap: 0.7rem; margin: 0 calc(-1 * var(--side)); padding: 0 var(--side); border: 0; border-radius: 0; background: none; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: var(--side); scrollbar-width: none; }
+  .lp .lp-about-facts::-webkit-scrollbar { display: none; }
+  .lp .lp-about-facts li, .lp .lp-about-facts li + li { flex: 0 0 min(76%, 300px); flex-direction: column; gap: 0.9rem; padding: 1.1rem; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 20px; background: rgba(255, 255, 255, 0.07); scroll-snap-align: start; }
+  .lp .lp-about-facts i { width: 46px; height: 46px; border-radius: 14px; }
+  .lp .lp-about-facts i svg { width: 24px; height: 24px; }
+  .lp .lp-about-facts i em { width: 20px; height: 20px; }
+  .lp .lp-about-facts b { margin-bottom: 0.3rem; font-size: 1.08rem; line-height: 1.2; }
+  .lp .lp-about-facts p { font-size: 0.88rem; }
+  .lp div.lp-deck-dots { display: flex; justify-content: center; margin: 0.3rem 0 0.6rem; }
+  .lp-deck-dots button { padding: 0.8rem 0.25rem; }
+  .lp-deck-dots i { display: block; width: 8px; height: 6px; border-radius: 99px; background: rgba(255, 255, 255, 0.3); transition: width 0.3s, background 0.3s; }
+  .lp-deck-dots button[aria-current] i { width: 26px; background: #8fe3b8; }
+  .lp .lp-about-now { padding: 0.8rem 1rem; border-left: 0; border-radius: 16px; text-align: center; }
+  .lp .lp-about-now b { display: block; }
+  /* as dúvidas: toca na pergunta e a resposta aparece embaixo, uma de cada vez */
+  .lp .lp-faq-list { display: grid; flex: none; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; padding: 0; border: 0; background: none; }
+  .lp .lp-faq-title { grid-column: 1 / -1; margin: 0.4rem 0 0.1rem; }
+  .lp .lp-faq-list > div { display: contents; }
+  .lp .lp-faq-list button { justify-content: center; min-height: 46px; padding: 0.4rem 0.6rem; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 13px; background: rgba(255, 255, 255, 0.06); font-size: 0.86rem; line-height: 1.2; text-align: center; transition: background 0.2s, color 0.2s; }
+  .lp .lp-faq-list button svg { display: none; }
+  .lp .lp-faq-list .open button { border-color: #8fe3b8; background: #8fe3b8; color: #0a3324; }
+  .lp .lp-faq-list > div > p { display: none; }
+  .lp .lp-faq-list > .open > p { display: block; order: 1; grid-column: 1 / -1; min-height: 8.6em; max-height: none; padding: 0.9rem 1rem; border-radius: 16px; background: rgba(255, 255, 255, 0.09); font-size: 0.9rem; line-height: 1.5; color: rgba(255, 255, 255, 0.88); animation: lp-sx-in 0.3s ease; }
+
+  /* ---- planos: uma aba para cada parte ---- */
+  .lp .lp-pricing { gap: 0.9rem; }
+  .lp-pricing-say { display: contents; }
+  .lp-pricing-say > * { width: 100%; }
+  .lp .lp-pricing .lp-side-lead { margin: -0.4rem 0 0; max-width: none; }
+  .lp .lp-sheet { width: 100%; }
+  .lp .lp-plans-cta { order: 1; margin: 0; text-align: center; }
+  .lp .lp-sheet > header { display: none; }
+  .lp-sheet-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; padding: 0.6rem; background: #fbf7f1; border-bottom: 1px dashed rgba(96, 52, 20, 0.28); }
+  .lp-sheet-tabs button { padding: 0.7rem 0.5rem; border: 1.5px solid transparent; border-radius: 15px; color: var(--soft); text-align: center; transition: background 0.2s, border-color 0.2s; }
+  .lp-sheet-tabs button[aria-pressed="true"] { border-color: var(--green); background: #fff; color: var(--text); box-shadow: 0 14px 24px -20px rgba(96, 52, 20, 0.9); }
+  .lp-sheet-tabs span { display: flex; align-items: center; justify-content: center; gap: 0.35rem; font-size: 0.82rem; font-weight: 600; }
+  .lp-sheet-tabs span svg { flex: none; color: var(--amber); }
+  .lp-sheet-tabs .month span svg { color: var(--green); }
+  .lp-sheet-tabs strong { display: block; margin: 0.15rem 0 0; font-family: "Space Grotesk", sans-serif; font-size: 1.55rem; line-height: 1.15; letter-spacing: -0.04em; }
+  .lp-sheet-tabs small { font-size: 0.74rem; }
+  .lp .lp-sheet article { display: none; }
+  .lp .lp-sheet article.on { display: block; padding: 1.1rem 1.2rem; animation: lp-sx-in 0.3s ease; }
+  .lp .lp-sheet article > i, .lp .lp-sheet h3, .lp .lp-sheet-price { display: none; }
+  .lp .lp-sheet ul { gap: 0.6rem; }
+  .lp .lp-sheet li { font-size: 0.92rem; }
+  .lp .lp-sheet-what > small { margin-top: 0.8rem; padding-top: 0.7rem; border-top: 1px solid var(--line); font-size: 0.78rem; line-height: 1.45; }
+
+  /* ---- orçamento: o formulário logo na primeira tela ---- */
+  .lp .lp-ask { align-items: stretch; gap: 1rem; }
+  .lp .lp-ask-say .lp-side-lead { margin-bottom: 0.9rem; }
+  .lp .lp-ask-next { position: relative; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; margin: 0; padding: 0; border: 0; }
+  .lp .lp-ask-next::before { content: ""; position: absolute; left: 17%; right: 17%; top: 20px; height: 1px; background: rgba(13, 124, 79, 0.35); }
+  .lp .lp-ask-next li { position: relative; flex-direction: column; align-items: center; gap: 0.4rem; font-size: 0.76rem; font-weight: 600; line-height: 1.25; text-align: center; }
+  .lp .lp-ask-next i { width: 40px; height: 40px; }
+  .lp .lp-ask-note { display: none; }
+  .lp .lp-receipt header { align-items: center; padding-bottom: 0.7rem; }
+  .lp .lp-receipt-total { display: none; }
+  .lp .lp-receipt-count button { width: 40px; height: 40px; }
+  .lp .lp-receipt-rows > :last-child { border-bottom: 1px dotted rgba(17, 41, 31, 0.35); }
+  .lp .lp-receipt .lp-end-send { margin-top: 0.8rem; }
+
+  /* ---- rodapé: a última coluna vira uma linha, sem buraco ao lado ---- */
+  .lp .lp-footer nav:last-of-type { flex-direction: row; flex-wrap: wrap; grid-column: 1 / -1; gap: 0.5rem 1.2rem; }
+  .lp .lp-footer nav:last-of-type p { width: 100%; margin-bottom: 0.1rem; }
+}
+
+/* tablet em pé: tudo mais largo, sem esticar demais */
+@media (min-width: 600px) and (max-width: 899px) and (min-height: 541px), (min-width: 900px) and (orientation: portrait) {
+  .lp .lp-kit { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .lp .lp-points { max-width: 560px; margin-inline: auto; }
+  .lp .lp-faq-list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .lp .lp-faq-list > .open > p { min-height: 6em; }
+}
+
+/* celular baixo: sobra menos altura, o silo continua com o seu espaço */
+@media (max-width: 599px) and (max-height: 680px) {
+  .lp .lp-cards .lp-panel { gap: 0.5rem; padding: 0.75rem 0.85rem; }
+  .lp .lp-cards .lp-panel > .lp-kicker { display: none; }
+  .lp-cables .lp-cable svg { height: 78px; }
+  .lp .lp-sim-pick.small button { min-height: 44px; flex-direction: row; gap: 0.3rem; }
+  .lp .lp-sim-box { gap: 0.4rem; }
+  .lp .lp-steps-list { gap: 0.35rem; }
+  .lp .lp-short { display: inline; }
+  .lp .lp-long { display: none; }
+  /* a abertura inteira na tela, com os botões à vista */
+  .lp-top-promises { display: none; }
+  .lp-top-cable { margin-bottom: calc(var(--sheet) + 1rem); }
+  .lp .lp-chat footer { display: none; }
+  .lp .lp-story-nav { margin-top: 0.45rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-points svg circle, .lp .lp-sheet article.on, .lp .lp-faq-list > .open > p { animation: none; }
+}
+
+/* tablet deitado e janela estreita: o nome da situação quebra em duas linhas em vez de passar por cima do vizinho */
+@media (min-width: 900px) and (max-width: 1399px) {
+  .lp .lp-sim-pick.small button { flex-direction: column; gap: 0.2rem; text-align: center; }
+  .lp .lp-sim-pick.small b { font-size: 0.74rem; line-height: 1.15; white-space: normal; }
+}
+
+@media (max-width: 599px) and (max-height: 600px) {
+  .lp-top-cable { display: none; }
+  .lp-top-promises { display: grid; }
+}
+/* pouca largura: o botão da história fica só com o ícone (o nome continua para o leitor de tela) */
+@media (max-width: 374px), (max-width: 739px) and (orientation: landscape) and (max-height: 540px) {
+  .lp .lp-story-play { justify-content: center; gap: 0; width: 42px; padding: 0; font-size: 0; }
+}
+@media (max-width: 374px) {
+  .lp-sheet-tabs span { font-size: 0.76rem; }
+  .lp .lp-top .lp-btn { padding-inline: 0.2rem; font-size: 0.84rem; }
+  .lp-top-down svg { display: none; }
+}
+
+/* celular deitado: silo de um lado, dados do outro, na mesma tela */
+@media (max-width: 899px) and (orientation: landscape) and (max-height: 540px) {
+  .lp .lp-story .lp-scene-in { min-height: 0; padding: 3.7rem var(--edge) 0.5rem; }
+  .lp .lp-story .lp-frame { height: 100%; }
+  .lp .lp-story .lp-side { grid-template-rows: minmax(0, 1fr) auto; min-height: 0; }
+  .lp .lp-cards .lp-panel { gap: 0.4rem; padding: 0.6rem 0.8rem; border-radius: 16px; }
+  .lp .lp-cards .lp-panel > .lp-kicker { display: none; }
+  .lp .lp-short { display: inline; }
+  .lp .lp-long { display: none; }
+  .lp .lp-cards .lp-panel h2 { font-size: 1.05rem; }
+  .lp .lp-panel > p.lp-inside:not(.lp-kicker) { font-size: 0.76rem; }
+  .lp .lp-cards .lp-cables { padding: 0.4rem; }
+  .lp-cables .lp-cable svg { height: 74px; }
+  .lp .lp-sim-pick.small button { flex-direction: row; min-height: 36px; padding: 0.2rem; }
+  .lp .lp-sim-pick.small b { font-size: 0.66rem; }
+  .lp .lp-sim-box { gap: 0.3rem; }
+  .lp .lp-story .lp-sim-now strong { font-size: 1.5rem; }
+  .lp .lp-story .lp-sim-now svg { height: 32px; }
+  .lp .lp-story .lp-sim-player button { width: 32px; height: 32px; }
+  .lp .lp-story .lp-sim-alert { padding: 0.25rem 0.8rem; font-size: 0.76rem; }
+  .lp .lp-cards .lp-kit { grid-template-columns: 1fr 1fr; }
+  .lp .lp-kit figure { width: 44px; height: 48px; }
+  .lp .lp-cards .lp-panel > p.lp-kit-hint { display: none !important; }
+  .lp .lp-readings span { height: 18px; }
+  .lp .lp-chat { padding: 0.35rem 0.7rem; }
+  .lp .lp-chat > p { font-size: 0.74rem; }
+  .lp .lp-chat header, .lp .lp-chat footer { margin: 0; }
+  .lp .lp-chat footer { display: none; }
+  .lp .lp-panel .lp-story-cta .lp-btn { min-height: 34px; }
+  .lp .lp-story-nav { margin-top: 0.35rem; }
+  .lp .lp-story-arrow, .lp .lp-story-play { height: 36px; min-height: 36px; }
+  .lp .lp-story-arrow { width: 36px; }
+  .lp-story-dots button { padding: 0.7rem 0.2rem; }
+}

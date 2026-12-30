@@ -6,6 +6,27 @@
     <title>AgroMonitor | Monitoramento de grãos armazenados</title>
     <meta name="description" content="Sensores no meio do grão medem a temperatura dia e noite. Passou do limite, o aviso chega no seu WhatsApp." />
     <meta name="theme-color" content="#0d7c4f" />
+    <!-- as letras vêm sem segurar a primeira tela -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&amp;family=Space+Grotesk:wght@400;500;600;700&amp;family=Caveat:wght@500&amp;display=swap" media="print" onload="this.media='all'" />
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&amp;family=Space+Grotesk:wght@400;500;600;700&amp;family=Caveat:wght@500&amp;display=swap" /></noscript>
+    <!-- só na página inicial: a foto da abertura começa a baixar antes do código, sobre uma prévia borrada -->
+    <style>
+      .lp-boot body { min-height: 100vh; background: #2a2118 url("data:image/webp;base64,UklGRogAAABXRUJQVlA4IHwAAAAQBACdASoYAA4APu1iqk2ppaQiMAgBMB2JZACdMoAC5tj351B90zcxoAD+jTEZMWPaIqxdbVYNG0ln93FrAupJiGjii/b6FnxrIYnam5lus2jV9kzMC50zmnzzrPTHIBukQJ2ECTaeOte0lZ4WJUrposMeKfjHz5RPAAAA") center / cover no-repeat; }
+      @media (max-width: 899px) and (orientation: portrait) { .lp-boot body { background-image: url("data:image/webp;base64,UklGRmwAAABXRUJQVlA4IGAAAADwAwCdASoMABQAPu1iqU2ppaOiMAgBMB2JQBdgBEBSBRkRrH6idWAAAP6QUPQdbKJR+zR4yGMLb9BfJiuUfT1IL0+Uh0dEAnDFh5YUdh05k56yMOzgNbLH2VZ+aUFAAAA="); } }
+    </style>
+    <script>
+      if (location.pathname === "/") {
+        document.documentElement.classList.add("lp-boot");
+        var foto = document.createElement("link");
+        foto.rel = "preload";
+        foto.as = "image";
+        foto.setAttribute("fetchpriority", "high");
+        foto.href = matchMedia("(max-width: 899px) and (orientation: portrait)").matches ? "/midia/colheita-celular-1.webp" : "/midia/colheita-1.webp";
+        document.head.appendChild(foto);
+      }
+    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/icon-180.png" />
     <meta property="og:type" content="website" />

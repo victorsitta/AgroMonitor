@@ -1,16 +1,17 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ChevronDown, HardHat, MessageCircle, Package } from "lucide-react";
 import { WHATSAPP, WHATSAPP_LABEL } from "./company";
+import DeckDots from "./DeckDots";
 import Scene from "./Scene";
 import Title from "./Title";
 
 const HELLO = "Olá! Vi o site do AgroMonitor e quero conversar.";
 
-/** o que a pessoa leva, dito sem rodeio */
+/** o que a pessoa leva, dito sem rodeio: [ícone, título, texto, texto curto do celular] */
 const FACTS = [
-  [Package, "A gente manda o kit", "Cabos na medida do seu silo, central e sensor do ar. Chega montado e testado."],
-  [HardHat, "Você instala, a gente orienta", "A central e o sensor do ar seguem o nosso guia. Os cabos dentro do silo, um técnico habilitado da sua confiança coloca."],
-  [MessageCircle, "A gente acompanha e avisa", "O sistema lê o silo dia e noite. Passou do limite, o aviso chega no seu WhatsApp. Para dúvidas, a equipe responde em horário comercial."],
+  [Package, "A gente manda o kit", "Cabos na medida do seu silo, central e sensor do ar. Chega montado e testado.", "Cabos na medida do seu silo. Chega montado e testado."],
+  [HardHat, "Você instala, a gente orienta", "A central e o sensor do ar seguem o nosso guia. Os cabos dentro do silo, um técnico habilitado da sua confiança coloca.", "Você põe a parte de fora com o nosso guia. Os cabos ficam com um técnico habilitado."],
+  [MessageCircle, "A gente acompanha e avisa", "O sistema lê o silo dia e noite. Passou do limite, o aviso chega no seu WhatsApp. Para dúvidas, a equipe responde em horário comercial.", "O silo é lido dia e noite. Passou do limite, chega no seu WhatsApp."],
 ] as const;
 
 /** [pergunta curta, resposta] */
@@ -27,25 +28,30 @@ const FAQ = [
 
 const About = () => {
   const [open, setOpen] = useState(0);
+  const deck = useRef<HTMLOListElement>(null);
   return (
     <Scene id="sobre" layout="bare" className="lp-dark">
       <div className="lp-about">
         <div className="lp-about-say">
           <Title tag="Quem somos" lead="Uma equipe pequena," mark="só de grão guardado." stack />
-          <p className="lp-side-lead">Fazemos uma coisa só: deixar o produtor saber o que acontece dentro do silo sem subir nele. Em três partes, é assim que funciona com a gente:</p>
-          <ol className="lp-about-facts">
-            {FACTS.map(([Icon, title, text], i) => (
+          <p className="lp-side-lead lp-only-phone">Você sabe o que acontece dentro do silo sem subir nele.</p>
+          <p className="lp-side-lead lp-not-phone">Fazemos uma coisa só: deixar o produtor saber o que acontece dentro do silo sem subir nele. Em três partes, é assim que funciona com a gente:</p>
+          <ol className="lp-about-facts" ref={deck}>
+            {FACTS.map(([Icon, title, text, short], i) => (
               <li key={title}>
                 <i><Icon size={18} strokeWidth={1.8} aria-hidden="true" /><em>{i + 1}</em></i>
                 <div>
                   <b>{title}</b>
-                  <p>{text}</p>
+                  <p className="lp-not-phone">{text}</p>
+                  <p className="lp-only-phone">{short}</p>
                 </div>
               </li>
             ))}
           </ol>
+          <DeckDots deck={deck} labels={FACTS.map(([, title]) => title)} />
           <p className="lp-about-now">
-            <b>Estamos montando a primeira turma.</b> São poucas fazendas, com acompanhamento de perto. Quer ser uma delas?
+            <b>Estamos montando a primeira turma.</b> <span className="lp-not-phone">São poucas fazendas, com acompanhamento de perto. Quer ser uma delas?</span>
+            <span className="lp-only-phone">Poucas fazendas, com a gente por perto.</span>
           </p>
         </div>
 
@@ -66,7 +72,7 @@ const About = () => {
             <i><MessageCircle size={20} aria-hidden="true" /></i>
             <span>
               <b>{WHATSAPP_LABEL}</b>
-              <small>Outra dúvida? Chame no WhatsApp, em horário comercial</small>
+              <small>Outra dúvida? Chame no WhatsApp<span className="lp-not-phone">, em horário comercial</span></small>
             </span>
             <ChevronDown size={18} className="lp-about-wa-go" aria-hidden="true" />
           </a>

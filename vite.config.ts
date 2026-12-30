@@ -91,6 +91,12 @@ export default defineConfig(({ mode }) => ({
             handler: "NetworkFirst",
             options: { cacheName: "paginas", networkTimeoutSeconds: 4, precacheFallback: { fallbackURL: "/index.html" } },
           },
+          // fotos do site e do login: baixou uma vez, fica no aparelho (o vídeo da abertura se guarda sozinho, em landing/media.ts)
+          {
+            urlPattern: ({ url, request }) => request.destination === "image" && (url.hostname === "images.unsplash.com" || url.pathname.startsWith("/midia/")),
+            handler: "CacheFirst",
+            options: { cacheName: "fotos", expiration: { maxEntries: 40, maxAgeSeconds: 30 * 24 * 3600 }, cacheableResponse: { statuses: [0, 200] } },
+          },
           { urlPattern: /^https:\/\/fonts\.googleapis\.com\//, handler: "StaleWhileRevalidate", options: { cacheName: "fontes-css" } },
           {
             urlPattern: /^https:\/\/fonts\.gstatic\.com\//,

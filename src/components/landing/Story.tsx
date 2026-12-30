@@ -1,7 +1,8 @@
-import { Component, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import { Component, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode, type TouchEvent } from "react";
 import { BellRing, Cable, ChevronLeft, ChevronRight, CircleCheck, CloudSun, Droplets, Pause, Play, Router, ShieldCheck, ThermometerSun, Wind } from "lucide-react";
 import { DAYS, LIMIT, SCENARIOS, alertDay, hottest } from "./sim/model";
 import type { PartId, SceneState } from "./scene/shared";
+import { afterLoad } from "./media";
 import CountUp from "./CountUp";
 import CableReading from "./Cable";
 import type { Thumbs } from "./PartThumbs";
@@ -60,10 +61,11 @@ const READINGS = [
 ] as const;
 
 /** número do passo e rótulo, no alto de cada cartão */
-const Kicker = ({ n, children }: { n: number; children: ReactNode }) => (
+const Kicker = ({ n, note, children }: { n: number; /** aviso de exemplo, que no celular mora aqui */ note?: string; children: ReactNode }) => (
   <p className="lp-kicker">
     <span>{String(n).padStart(2, "0")}</span>
     {children}
+    {note && <small className="lp-only-phone">{note}</small>}
   </p>
 );
 
@@ -160,6 +162,7 @@ const Story = () => {
   }, [simPlaying, active, day, alert]);
 
   const playSim = () => {
+    line.current.rest = 0;
     if (!simPlaying && day >= DAYS) setDay(0);
     setSimPlaying(!simPlaying);
   };
@@ -200,14 +203,13 @@ const Story = () => {
   };
 
   useEffect(() => {
-    // baixa o 3D já na chegada e prepara o primeiro quadro enquanto a pessoa ainda lê a abertura
-    loadScene().catch(() => undefined);
-    const scene = window.setTimeout(() => setNear(true), 2300);
-    const parts = window.setTimeout(() => setExtras(true), 5000);
-    return () => {
-      window.clearTimeout(scene);
-      window.clearTimeout(parts);
-    };
+    // com a abertura já na tela, baixa o 3D e prepara o primeiro quadro enquanto a pessoa ainda lê
+    const stops = [
+      afterLoad(() => loadScene().catch(() => undefined), 1200),
+      afterLoad(() => setNear(true), 2600),
+      afterLoad(() => setExtras(true), 5000),
+    ];
+    return () => stops.forEach((stop) => stop());
   }, []);
 
   // links para um passo (menu, abertura) levam até a história e abrem aquele passo
@@ -320,6 +322,21 @@ const Story = () => {
     drag.current = e.clientX;
   };
   const up = () => (drag.current = null);
+
+  /** no celular, passar o dedo de lado no cartão troca o passo */
+  const swipe = useRef<[number, number] | null>(null);
+  const touch = (e: TouchEvent) => {
+    swipe.current = (e.target as HTMLElement).closest("input") ? null : [e.touches[0].clientX, e.touches[0].clientY];
+  };
+  const release = (e: TouchEvent) => {
+    if (!swipe.current) return;
+    const dx = e.changedTouches[0].clientX - swipe.current[0];
+    const dy = e.changedTouches[0].clientY - swipe.current[1];
+    swipe.current = null;
+    if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.5) go(goal + (dx < 0 ? 1 : -1));
+  };
+  /** quem está mexendo na simulação não perde o passo no meio: a espera recomeça */
+  const stay = () => (line.current.rest = 0);
   const stepClass = (i: number) => `lp-step${i === step ? " in" : ""}`;
   const delay = (i: number) => ({ "--i": i }) as CSSProperties;
 
@@ -327,12 +344,13 @@ const Story = () => {
     <section ref={root} id="por-dentro" className={`lp-scene lp-story${seen ? " in" : ""}`}>
       <div className="lp-scene-in">
         <div className="lp-side">
-          <div className="lp-cards" aria-live="polite">
+          <div className="lp-cards" aria-live="polite" onTouchStart={touch} onTouchEnd={release}>
             <div className={stepClass(0)}>
               <div className="lp-panel">
-                <Kicker n={1}>Por dentro do silo</Kicker>
+                <Kicker n={1} note="modelo ilustrativo">Por dentro do silo</Kicker>
                 <h2>Veja o grão <em>por dentro</em></h2>
-                <p className="lp-inside">Cabos descem pela massa de grão e medem a temperatura em vários pontos. A central envia as leituras, e você acompanha pelo celular.</p>
+                <p className="lp-inside"><span className="lp-not-phone">Cabos descem pela massa de grão e medem a temperatura em vários pontos. A central envia as leituras, e você acompanha pelo celular.</span>
+                  <span className="lp-only-phone">Os cabos medem o grão em vários pontos. Você acompanha pelo celular.</span></p>
                 <div className="lp-cables">
                   {CABLES.map(([name, levels], i) => (
                     <CableReading key={name} name={name} levels={[...levels]} wait={0.3 + i * 0.25} />
@@ -349,7 +367,7 @@ const Story = () => {
 
             <div className={stepClass(1)}>
               <div className="lp-panel">
-                <Kicker n={2}>O problema</Kicker>
+                <Kicker n={2} note="dados simulados">O problema</Kicker>
                 <h2>O estrago começa <em className="hot">escondido</em></h2>
                 <div className="lp-sim-pick small" role="group" aria-label="Situação simulada">
                   {SCENARIOS.map((sc) => {
@@ -361,6 +379,7 @@ const Story = () => {
                         className={sc.id}
                         aria-pressed={sc.id === simId}
                         onClick={() => {
+                          stay();
                           setSimId(sc.id);
                           setDay(0);
                           setSimPlaying(true);
@@ -377,7 +396,7 @@ const Story = () => {
                 <div className={`lp-sim-now${now >= LIMIT ? " hot" : ""}`}>
                   <p>
                     <strong>{br(now)}°</strong>
-                    <span>no ponto mais quente</span>
+                    <span><em className="lp-long">no ponto </em>mais quente<em className="lp-short"> (simulado)</em></span>
                   </p>
                   <svg viewBox={`0 -4 ${SW} ${SH + 8}`} preserveAspectRatio="none" aria-hidden="true">
                     <line x1="0" x2={SW} y1={sy(LIMIT)} y2={sy(LIMIT)} />
@@ -397,6 +416,7 @@ const Story = () => {
                     value={day}
                     style={{ "--p": `${(day / DAYS) * 100}%` } as CSSProperties}
                     onChange={(e) => {
+                      stay();
                       setSimPlaying(false);
                       setDay(Number(e.target.value));
                     }}
@@ -462,7 +482,7 @@ const Story = () => {
 
             <div className={stepClass(4)}>
               <div className="lp-panel">
-                <Kicker n={5}>O aviso</Kicker>
+                <Kicker n={5} note="leituras de exemplo">O aviso</Kicker>
                 <h2>O aviso diz <em>onde olhar</em></h2>
                 <ul className="lp-readings">
                   {READINGS.map(([silo, t], i) => (
@@ -478,9 +498,9 @@ const Story = () => {
                   <header>
                     <i><BellRing size={12} aria-hidden="true" /></i>
                     <b>AgroMonitor</b>
-                    <small>06:12</small>
+                    <small>06:12<em className="lp-short"> (exemplo)</em></small>
                   </header>
-                  <p><strong>Silo D passou do limite.</strong> 32,1° no meio do grão, limite de 28°. Subiu 8,7° em uma semana.</p>
+                  <p><strong>Silo D passou do limite.</strong> 32,1° no meio do grão, limite de 28°. <span className="lp-not-phone">Subiu 8,7° em uma semana.</span></p>
                   <footer>
                     <span>Onde olhar: cabo 3, nível 4</span>
                     <span>Ver silo</span>

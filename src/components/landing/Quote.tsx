@@ -7,9 +7,9 @@ import { WHATSAPP, WHATSAPP_LABEL } from "./company";
 
 /** o que acontece depois de enviar */
 const NEXT = [
-  [MessageCircle, "Respondemos no WhatsApp", "No mesmo dia útil."],
-  [Camera, "Pedimos fotos e medidas", "Altura, diâmetro e quantos silos. Você manda do celular."],
-  [FileCheck, "Mandamos o orçamento fechado", "Kit, mensalidade e garantia por escrito, e o que fica por sua conta."],
+  [MessageCircle, "Respondemos no WhatsApp", "No mesmo dia útil.", "Resposta no mesmo dia útil"],
+  [Camera, "Pedimos fotos e medidas", "Altura, diâmetro e quantos silos. Você manda do celular.", "Você manda fotos e medidas"],
+  [FileCheck, "Mandamos o orçamento fechado", "Kit, mensalidade e garantia por escrito, e o que fica por sua conta.", "Orçamento fechado, por escrito"],
 ] as const;
 
 const FIELDS = [
@@ -53,12 +53,13 @@ const Quote = () => {
       <div className="lp-ask">
         <div className="lp-ask-say">
           <Title tag="Orçamento" lead="Conte do seu silo." mark="A gente responde." stack />
-          <p className="lp-side-lead">Quatro respostas e o pedido já vai pelo WhatsApp. Sem compromisso.</p>
+          <p className="lp-side-lead">Quatro respostas e o pedido já vai pelo WhatsApp.<span className="lp-not-phone"> Sem compromisso.</span></p>
           <ol className="lp-ask-next" aria-label="O que acontece depois de enviar">
-            {NEXT.map(([Icon, title, text]) => (
+            {NEXT.map(([Icon, title, text, short]) => (
               <li key={title}>
                 <i><Icon size={17} strokeWidth={1.8} aria-hidden="true" /></i>
-                <div>
+                <span className="lp-only-phone">{short}</span>
+                <div className="lp-not-phone">
                   <b>{title}</b>
                   <p>{text}</p>
                 </div>
@@ -122,7 +123,7 @@ const Quote = () => {
           <button className="lp-end-send" type="submit">
             Pedir orçamento
           </button>
-          <small className="lp-receipt-foot">Sem compromisso. O pedido abre no seu WhatsApp, já escrito, e respondemos no mesmo dia útil.</small>
+          <small className="lp-receipt-foot">Sem compromisso. O pedido abre no seu WhatsApp, já escrito<span className="lp-not-phone">, e respondemos no mesmo dia útil</span>.</small>
           {message && (
             <div className="lp-end-pending" role="status">
               <p>O envio pelo site ainda não está ligado.</p>

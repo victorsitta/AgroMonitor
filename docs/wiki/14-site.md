@@ -65,6 +65,8 @@ A primeira tela, com um vídeo de fundo.
 | **Pedir orçamento** | Desce até o formulário de orçamento. |
 | **Ver como funciona** | Desce até a história e abre o passo 1. |
 
+A abertura começa com uma foto leve (a primeira imagem do vídeo). O vídeo só é baixado depois que a página carregou, surge por cima da foto e fica guardado no aparelho para as próximas visitas. O celular em pé recebe uma versão recortada e menor. Quem está em internet muito fraca ou pediu para economizar dados fica só com a foto.
+
 O vídeo roda sem som e em repetição. Ele para sozinho quando a abertura sai da tela. Para quem pediu menos movimento no aparelho, o vídeo nem começa e fica a imagem parada.
 
 As leituras do desenho são um exemplo, só para ilustrar.
@@ -201,7 +203,7 @@ A conta que a seção mostra:
 
 Ao lado do número há um desenho de um silo em corte, com três cabos e doze pontos de medição.
 
-A seção não é uma calculadora: mostra a regra e um exemplo pronto. A conta do silo de cada cliente sai no orçamento.
+No computador, a seção mostra a regra e um exemplo pronto. No celular, no lugar do exemplo há uma régua: a pessoa escolhe o tamanho do silo (de 100 a 3.000 t de soja) e vê quantos pontos são o mínimo, com o desenho se enchendo. A conta do silo de cada cliente sai no orçamento.
 
 | Botão ou controle | O que faz |
 | --- | --- |
@@ -389,12 +391,14 @@ Estes textos são o que está escrito no código hoje. Antes de publicar, vale u
 
 - O desenho do cabo sai do canto e fica embaixo dos botões, menor.
 - Os dois botões ficam lado a lado, cada um com metade da largura.
-- As três promessas continuam em três colunas, com letra menor.
+- As três promessas ficam em três colunas, só com ícone e título. Em telas baixas aparecem as promessas ou o cabo, não os dois.
 - Com o celular deitado e pouca altura, o desenho do cabo some.
 
 **História**
 
-- O silo em 3D vai para cima e o cartão fica embaixo.
+- O silo em 3D vai para cima e o cartão fica embaixo. Silo, dados e comandos cabem sempre na mesma tela. Com o celular deitado, ficam lado a lado.
+- Passar o dedo de lado no cartão troca o passo.
+- Os cartões mostram só o essencial: as frases de conclusão e de rodapé ficam para o computador.
 - O texto **Passo N de 5** some. Ficam as setas, as bolinhas e o botão **Rodar tudo**.
 - Arrastar o dedo de lado sobre o silo gira o silo.
 - No passo 3, as miniaturas das peças ficam menores.
@@ -403,7 +407,11 @@ Estes textos são o que está escrito no código hoje. Antes de publicar, vale u
 **Outras seções**
 
 - Nas seções com foto, a foto vai para cima e o texto fica embaixo.
-- O formulário de orçamento e a tabela de partida ficam embaixo do texto, na largura da tela.
+- Os textos longos têm uma versão curta.
+- **Quem somos**: as três partes viram cartões que passam para o lado, com pontos embaixo.
+- **Perguntas**: viram botões curtos, e a resposta da escolhida aparece embaixo deles.
+- **Planos**: duas abas, **Kit** e **Acompanhamento**, com o preço de cada uma sempre à vista. A lista mostra a aba escolhida.
+- **Orçamento**: os três passos viram ícones numa linha, e o formulário já aparece na mesma tela.
 
 ## Por dentro
 
@@ -413,7 +421,10 @@ Os arquivos do site são mantidos em outra frente de trabalho. Esta página só 
 | --- | --- |
 | Página inicial | `src/pages/Index.tsx` (rota `/` em `src/App.tsx`) |
 | Menu | `src/components/landing/Navbar.tsx`, `nav.css` |
-| Abertura | `src/components/landing/Hero.tsx`, `hero.css`, vídeo em `/assets/hero.mp4` |
+| Abertura | `src/components/landing/Hero.tsx`, `hero.css`, fotos e vídeos em `public/midia/` |
+| Vídeo guardado no aparelho | `src/components/landing/media.ts` |
+| Desenho no celular | `src/components/landing/phone.css` |
+| Régua dos pontos | `src/components/landing/SiloPoints.tsx`, conta em `points.ts` |
 | História | `src/components/landing/Story.tsx`, `story.css`, `scenes.css` |
 | Silo em 3D | `src/components/landing/scene/` (`SiloScene.tsx`, `Silo.tsx`, `Details.tsx`, `Equipment.tsx`, `Truck.tsx`, `Landscape.tsx`), com three.js e react-three-fiber |
 | Simulação de 30 dias | `src/components/landing/sim/model.ts` (`SCENARIOS`, `hottest`, `alertDay`, `LIMIT`, `DAYS`) |
