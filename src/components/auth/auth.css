@@ -1,6 +1,10 @@
 /* Login e registro: a mesma tela do site (quadro + lado), com o formulário no lugar do texto. */
 .auth { display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh; background: linear-gradient(#fcf5ec, #f7dfc9); }
 .auth .auth-main { flex: 1; }
+/* a marquinha entre seções do site não tem o que separar aqui */
+.lp.auth .auth-main.lp-scene::before { display: none; }
+/* a foto e o formulário começam abaixo do menu */
+.auth .auth-main.lp-scene .lp-scene-in { padding-block: var(--top) 1.6rem; }
 .auth .lp-side { max-width: 440px; justify-self: start; }
 .lp.auth .lp-side > * { opacity: 1; transform: none; }
 .auth-box { width: 100%; animation: lp-rise 0.22s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
@@ -83,7 +87,7 @@
 @keyframes auth-fill { from { transform: scaleX(0); } }
 
 @media (max-width: 899px), (min-width: 900px) and (orientation: portrait) {
-  .auth .lp-scene .lp-frame { flex: 0 0 clamp(150px, 28svh, 320px); }
+  .auth .auth-main.lp-scene .lp-frame { flex: none; height: clamp(150px, 24svh, 320px); }
   .auth .lp-side { max-width: none; }
   .auth-captions { padding: 0 1.2rem; }
   .lp .auth-captions h2 { font-size: 1.1rem; }
@@ -113,4 +117,12 @@
   .auth-box, .auth-show nav b { animation: none; }
   .auth-photos img { transition: none; transform: none; }
   .auth-submit:hover, .auth-ghost:hover { transform: none; }
+}
+/* celular deitado: foto e formulário lado a lado, a foto acompanha a altura do formulário */
+@media (max-width: 899px) and (orientation: landscape) {
+  .auth .auth-main.lp-scene .lp-frame { height: auto; }
+}
+/* celular pequeno: na foto fica só o título do aviso, para não cortar */
+@media (max-width: 899px) and (orientation: portrait) and (max-height: 740px) {
+  .auth-captions p { display: none; }
 }

@@ -428,7 +428,7 @@ Os arquivos do site são mantidos em outra frente de trabalho. Esta página só 
 | História | `src/components/landing/Story.tsx`, `story.css`, `scenes.css` |
 | Silo em 3D | `src/components/landing/scene/` (`SiloScene.tsx`, `Silo.tsx`, `Details.tsx`, `Equipment.tsx`, `Truck.tsx`, `Landscape.tsx`), com three.js e react-three-fiber |
 | Simulação de 30 dias | `src/components/landing/sim/model.ts` (`SCENARIOS`, `hottest`, `alertDay`, `LIMIT`, `DAYS`) |
-| Peça em 3D | `src/components/landing/PartViewer.tsx`, miniaturas em `PartThumbs.tsx` |
+| Peça em 3D | `src/components/landing/PartViewer.tsx`, fotos prontas em `still.ts` |
 | Desenho do cabo | `src/components/landing/Cable.tsx` |
 | Norma | `src/components/landing/Field.tsx` |
 | Quem somos e perguntas | `src/components/landing/About.tsx` |
@@ -442,7 +442,7 @@ Como funciona por baixo:
 
 - O site não lê nem grava nada no banco. Tudo o que aparece (textos, valores, leituras de exemplo, simulação) está escrito no código.
 - O pedido de orçamento só monta um endereço do WhatsApp com a mensagem e abre em outra aba. Não há tabela de pedidos.
-- O 3D é baixado à parte, logo depois da abertura entrar, para a primeira tela abrir leve. As miniaturas das peças são geradas no próprio navegador alguns segundos depois.
+- O 3D é baixado à parte, logo depois da abertura entrar, para a primeira tela abrir leve. Até ele ficar pronto aparece uma foto tirada do próprio 3D (`public/midia/silo-*.webp`), e a história espera a troca para começar a andar. As miniaturas das peças também são fotos prontas.
 - O 3D só é redesenhado sem parar enquanto a história está na tela. Fora dela, descansa.
 - A plataforma (tudo em `/dashboard`) também é baixada à parte: um erro nela não derruba o site.
 - A preferência de menos movimento do aparelho (`prefers-reduced-motion`) desliga o vídeo, a história automática e o balanço da câmera.

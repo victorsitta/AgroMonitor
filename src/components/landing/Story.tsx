@@ -1,16 +1,17 @@
-import { Component, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode, type TouchEvent } from "react";
-import { BellRing, Cable, ChevronLeft, ChevronRight, CircleCheck, CloudSun, Droplets, Pause, Play, Router, ShieldCheck, ThermometerSun, Wind } from "lucide-react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode, type TouchEvent } from "react";
+import { BellRing, ChevronLeft, ChevronRight, CircleCheck, Droplets, Pause, Play, ShieldCheck, ThermometerSun } from "lucide-react";
 import { DAYS, LIMIT, SCENARIOS, alertDay, hottest } from "./sim/model";
 import type { PartId, SceneState } from "./scene/shared";
-import { afterLoad, cameBefore, markVisit } from "./media";
+import { SMALL, afterLoad, cameBefore, markVisit } from "./media";
+import { SILO, THUMBS } from "./still";
+import SceneBoundary from "./SceneBoundary";
 import CountUp from "./CountUp";
 import CableReading from "./Cable";
-import { keepThumbs, storedThumbs, type Thumbs } from "./thumbs";
 
 const loadScene = () => import("./scene/SiloScene");
 const SiloScene = lazy(loadScene);
-const PartViewer = lazy(() => import("./PartViewer"));
-const PartThumbs = lazy(() => import("./PartThumbs"));
+const loadViewer = () => import("./PartViewer");
+const PartViewer = lazy(loadViewer);
 
 /** três cabos num silo tranquilo: a leitura de cada nível */
 const CABLES = [
@@ -18,17 +19,6 @@ const CABLES = [
   ["Cabo 2", [23.6, 24.2, 24.4, 24.0]],
   ["Cabo 3", [23.5, 23.9, 24.0, 23.7]],
 ] as const;
-
-/** se o aparelho não abrir o 3D, a página segue funcionando só com o texto */
-class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
-  state = { failed: false };
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-  render() {
-    return this.state.failed ? <p className="lp-loading">Seu navegador não conseguiu abrir a visão em 3D.</p> : this.props.children;
-  }
-}
 
 const STEPS = [
   ["por-dentro", "Por dentro"],
@@ -40,10 +30,10 @@ const STEPS = [
 const LAST = STEPS.length - 1;
 
 const KIT = [
-  { id: "cabo", icon: Cable, name: "Cabos", short: "Dentro do grão" },
-  { id: "central", icon: Router, name: "Central", short: "Envia as leituras" },
-  { id: "ar", icon: CloudSun, name: "Sensor do ar", short: "Clima lá fora" },
-  { id: "co2", icon: Wind, name: "CO₂", short: "Em breve" },
+  { id: "cabo", name: "Cabos", short: "Dentro do grão" },
+  { id: "central", name: "Central", short: "Envia as leituras" },
+  { id: "ar", name: "Sensor do ar", short: "Clima lá fora" },
+  { id: "co2", name: "CO₂", short: "Em breve" },
 ] as const;
 
 const FLOW = [
@@ -78,6 +68,8 @@ const PACE = 1.6;
 const DWELL = 3200;
 /** depois de um clique na seta ou nos pontos, a história espera mais antes de seguir sozinha */
 const HOLD = 7000;
+/** se o 3D não aparecer nesse tempo, a história segue com a foto */
+const SCENE_WAIT = 9000;
 /** no passo do problema, a história espera os 30 dias passarem */
 const SIM_DWELL = 10500;
 const SIM_ICONS = { umido: Droplets, quente: ThermometerSun, normal: CircleCheck } as Record<string, typeof Droplets>;
@@ -111,13 +103,18 @@ const Story = () => {
   const [seen, setSeen] = useState(false);
   /** o 3D é montado logo depois da abertura entrar, ou antes disso se a pessoa já começar a descer */
   const [near, setNear] = useState(false);
-  /** as miniaturas das peças esperam o silo ficar pronto */
-  const [extras, setExtras] = useState(false);
+  /** o 3D já desenhou: pode cobrir a foto do silo */
+  const [ready, setReady] = useState(false);
+  /** até quando a história espera o 3D: enquanto ele monta, a foto e o primeiro passo ficam parados */
+  const waitScene = useRef(0);
+  const show = useCallback(() => {
+    waitScene.current = -1;
+    setReady(true);
+  }, []);
   const [step, setStep] = useState(0);
   const [goal, setGoal] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [part, setPart] = useState<PartId | null>(null);
-  const [thumbs, setThumbs] = useState<Thumbs>(storedThumbs);
   const [calm] = useState(() => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false);
   /** a simulação de 30 dias, que roda no passo do problema */
   const [simId, setSimId] = useState(SCENARIOS[0].id);
@@ -209,7 +206,8 @@ const Story = () => {
     const stops = [
       afterLoad(() => loadScene().then(markVisit, () => undefined), back ? 0 : 1200),
       afterLoad(() => setNear(true), back ? 500 : 2600),
-      afterLoad(() => setExtras(true), 5000),
+      // o visor das peças já fica no aparelho, para abrir no toque
+      afterLoad(() => loadViewer().catch(() => undefined), back ? 2000 : 5000),
     ];
     return () => stops.forEach((stop) => stop());
   }, []);
@@ -243,6 +241,10 @@ const Story = () => {
         l.at = l.from + (l.to - l.from) * ramp(0, 1, u);
       } else if (auto.current) {
         // rodando sozinha: espera um pouco em cada passo e segue
+        if (waitScene.current >= 0) {
+          waitScene.current ||= now + SCENE_WAIT;
+          if (now < waitScene.current) l.rest = now;
+        }
         l.rest ||= now;
         const here = STEPS.findIndex((_, i) => markOf(i) === l.to);
         const wait = here === 1 ? SIM_DWELL : held.current ? HOLD : DWELL;
@@ -449,9 +451,9 @@ const Story = () => {
                 <Kicker n={3}>O equipamento que enviamos</Kicker>
                 <h2>O kit que <em>você recebe</em></h2>
                 <div className="lp-kit">
-                  {KIT.map(({ id, icon: Icon, name, short }, i) => (
+                  {KIT.map(({ id, name, short }, i) => (
                     <button key={id} type="button" style={delay(i)} onClick={() => setPart(id)} aria-label={`${name}: ver em 3D`}>
-                      <figure>{thumbs[id] ? <img src={thumbs[id]} alt="" /> : <Icon size={28} strokeWidth={1.5} />}</figure>
+                      <figure><img src={THUMBS[id]} alt="" width={480} height={480} decoding="async" /></figure>
                       <b>{name}</b>
                       <small>{short}</small>
                     </button>
@@ -547,25 +549,23 @@ const Story = () => {
         </div>
 
         <div className="lp-frame" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerLeave={up} onPointerCancel={up}>
-          <SceneBoundary>
-            <Suspense fallback={<p className="lp-loading">Carregando o silo em 3D…</p>}>
-              {near && <SiloScene state={scene} active={active && !part} calm={calm} onPick={setPart} />}
-            </Suspense>
-          </SceneBoundary>
+          <picture className="lp-still">
+            <source media={SMALL} srcSet={SILO.small} />
+            <img src={SILO.large} alt="Silo em corte, com os cabos de temperatura no meio do grão" decoding="async" />
+          </picture>
+          <div className={`lp-live${ready ? " on" : ""}`}>
+            <SceneBoundary>
+              <Suspense fallback={null}>
+                {near && <SiloScene state={scene} active={active && !part} calm={calm} onPick={setPart} onReady={show} />}
+              </Suspense>
+            </SceneBoundary>
+          </div>
         </div>
       </div>
 
-      {near && extras && !thumbs.co2 && (
-        <SceneBoundary>
-          <Suspense fallback={null}>
-            <PartThumbs onDone={(shots) => { setThumbs(shots); keepThumbs(shots); }} />
-          </Suspense>
-        </SceneBoundary>
-      )}
-
       {part && (
         <Suspense fallback={null}>
-          <PartViewer part={part} thumbs={thumbs} onPart={setPart} onClose={() => setPart(null)} />
+          <PartViewer part={part} onPart={setPart} onClose={() => setPart(null)} />
         </Suspense>
       )}
     </section>

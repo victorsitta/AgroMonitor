@@ -1,10 +1,13 @@
+import { useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Canvas } from "@react-three/fiber";
 import { ContactShadows, Float, OrbitControls } from "@react-three/drei";
 import { MapPin, Target, Wrench, X } from "lucide-react";
 import { CableModel, Co2, Gateway, Reflections, Weather } from "./scene/Models";
 import type { PartId } from "./scene/shared";
-import type { Thumbs } from "./thumbs";
+import Ready from "./scene/Ready";
+import SceneBoundary from "./SceneBoundary";
+import { THUMBS } from "./still";
 
 const PARTS = [
   {
@@ -57,9 +60,11 @@ const PARTS = [
 /** na mesma ordem das informações de cada peça */
 const FACT_ICONS = [Target, MapPin, Wrench];
 
-interface Props { part: PartId; thumbs: Thumbs; onPart: (part: PartId) => void; onClose: () => void }
+interface Props { part: PartId; onPart: (part: PartId) => void; onClose: () => void }
 
-const PartViewer = ({ part, thumbs, onPart, onClose }: Props) => {
+const PartViewer = ({ part, onPart, onClose }: Props) => {
+  /** a peça cujo 3D já desenhou; até lá, fica a foto dela */
+  const [ready, setReady] = useState<PartId | null>(null);
   const current = PARTS.find((p) => p.id === part)!;
   return (
     <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
@@ -73,21 +78,25 @@ const PartViewer = ({ part, thumbs, onPart, onClose }: Props) => {
           }}
         >
           <div className="lp-viewer">
-            <Canvas key={part} dpr={[1, 2]} camera={{ fov: 32, position: [2.4, 1.2, 5] }}>
+            <img className={ready === part ? "lp-viewer-still off" : "lp-viewer-still"} src={THUMBS[part]} alt="" />
+            <SceneBoundary key={part}>
+            <Canvas key={part} className={ready === part ? "lp-viewer-live on" : "lp-viewer-live"} dpr={[1, 2]} camera={{ fov: 32, position: [2.4, 1.2, 5] }}>
               <hemisphereLight args={["#ffffff", "#b9c4b0", 1]} />
               <directionalLight position={[4, 6, 5]} intensity={2} />
               <Reflections />
+              <Ready onReady={() => setReady(part)} />
               <Float speed={1.6} rotationIntensity={0.15} floatIntensity={0.35}>
                 {current.model}
               </Float>
               <ContactShadows position={[0, -1.55, 0]} opacity={0.35} scale={7} blur={2.4} far={4} />
               <OrbitControls autoRotate autoRotateSpeed={1.6} enablePan={false} minDistance={3.4} maxDistance={7.5} />
             </Canvas>
+            </SceneBoundary>
             <span className="lp-viewer-hint">Arraste para girar</span>
             <nav className="lp-viewer-tabs" aria-label="Ver outra peça">
               {PARTS.map((p) => (
                 <button key={p.id} type="button" title={p.name} aria-label={p.name} aria-pressed={p.id === part} onClick={() => onPart(p.id)}>
-                  {thumbs[p.id] ? <img src={thumbs[p.id]} alt="" /> : p.name}
+                  <img src={THUMBS[p.id]} alt="" />
                 </button>
               ))}
             </nav>

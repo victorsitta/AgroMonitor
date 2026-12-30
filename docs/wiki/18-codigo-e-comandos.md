@@ -376,7 +376,8 @@ O que fica guardado no aparelho:
 - As fotos do site e do login ficam em cache por 30 dias. O vídeo da abertura é guardado pela própria página (`src/components/landing/media.ts`).
 - O `public/_headers` diz ao Cloudflare para o navegador guardar o que está em `public/midia/` por 30 dias. Ao trocar uma foto ou um vídeo, mude o número no fim do nome do arquivo (e em `media.ts` e `index.html`).
 - O código em `/assets/` abre com o que está no aparelho e é conferido por trás. Não use `immutable`: durante uma publicação, um arquivo que ainda não chegou responde com a página inicial.
-- Na segunda visita ao site, o vídeo guardado toca na hora, o silo 3D é montado logo e as miniaturas do kit vêm do aparelho (`thumbs.ts`). Mudou o desenho de uma peça? Aumente o número da chave em `thumbs.ts`.
+- Na segunda visita ao site, o vídeo guardado toca na hora, e o silo 3D é montado logo.
+- O silo e as peças do kit têm fotos prontas em `public/midia/` (`still.ts`), tiradas do próprio 3D. Mudou o desenho? Tire a foto de novo, no mesmo enquadramento do passo 1, e aumente o número do nome.
 
 Peças no código:
 

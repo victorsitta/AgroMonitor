@@ -5,6 +5,7 @@ import Details from "./Details";
 import Equipment from "./Equipment";
 import Landscape, { HORIZON } from "./Landscape";
 import { Reflections } from "./Models";
+import Ready from "./Ready";
 import Silo from "./Silo";
 import { smooth, type PartId, type SceneState } from "./shared";
 
@@ -29,8 +30,7 @@ const Rig = ({ state, calm, onPick }: Props) => {
   const look = useRef(new THREE.Vector3(...SHOTS[0].look));
   const step = useRef(0);
   const mouse = useRef({ x: 0, y: 0 });
-  const started = useRef<number | null>(null);
-  const { camera, size, frameloop } = useThree();
+  const { camera, size } = useThree();
 
   useEffect(() => {
     if (calm) return;
@@ -49,14 +49,12 @@ const Rig = ({ state, calm, onPick }: Props) => {
     const a = SHOTS[i];
     const b = SHOTS[i + 1];
     const aspect = size.width / size.height;
-    // a chegada da câmera só começa a contar quando o 3D aparece na tela
-    if (frameloop === "always") started.current ??= clock.elapsedTime;
-    const intro = calm ? 1 : started.current === null ? 0 : smooth(0, 2.6, clock.elapsedTime - started.current);
-    const far = (aspect < 1 ? Math.min(2.05, 0.95 / aspect) : aspect < 1.35 ? 1.18 : 1) * (1 + (1 - intro) * 0.55);
+    // começa parado no mesmo enquadramento da foto (still.ts), para a troca não aparecer
+    const far = aspect < 1 ? Math.min(2.05, 0.95 / aspect) : aspect < 1.35 ? 1.18 : 1;
 
     const target = new THREE.Vector3(...a.look).lerp(new THREE.Vector3(...b.look), f);
     const pos = new THREE.Vector3(...a.pos).lerp(new THREE.Vector3(...b.pos), f).sub(target).multiplyScalar(far).add(target);
-    pos.x += mouse.current.x * 1.1 + (1 - intro) * 5;
+    pos.x += mouse.current.x * 1.1;
     pos.y += -mouse.current.y * 0.6;
     // a câmera nunca para de vez: um passeio lento, como numa filmagem
     if (!calm) {
@@ -101,7 +99,7 @@ const Shadows = () => {
   return null;
 };
 
-const SiloScene = ({ state, active, calm, onPick }: Props & { active: boolean }) => (
+const SiloScene = ({ state, active, calm, onPick, onReady }: Props & { active: boolean; onReady: () => void }) => (
   <Canvas
     shadows="soft"
     dpr={[1, 1.75]}
@@ -132,6 +130,7 @@ const SiloScene = ({ state, active, calm, onPick }: Props & { active: boolean })
     <Landscape />
     <Rig state={state} calm={calm} onPick={onPick} />
     <Shadows />
+    <Ready onReady={onReady} />
   </Canvas>
 );
 
