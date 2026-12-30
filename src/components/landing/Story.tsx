@@ -2,10 +2,10 @@ import { Component, lazy, Suspense, useCallback, useEffect, useMemo, useRef, use
 import { BellRing, Cable, ChevronLeft, ChevronRight, CircleCheck, CloudSun, Droplets, Pause, Play, Router, ShieldCheck, ThermometerSun, Wind } from "lucide-react";
 import { DAYS, LIMIT, SCENARIOS, alertDay, hottest } from "./sim/model";
 import type { PartId, SceneState } from "./scene/shared";
-import { afterLoad } from "./media";
+import { afterLoad, cameBefore, markVisit } from "./media";
 import CountUp from "./CountUp";
 import CableReading from "./Cable";
-import type { Thumbs } from "./PartThumbs";
+import { keepThumbs, storedThumbs, type Thumbs } from "./thumbs";
 
 const loadScene = () => import("./scene/SiloScene");
 const SiloScene = lazy(loadScene);
@@ -117,7 +117,7 @@ const Story = () => {
   const [goal, setGoal] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [part, setPart] = useState<PartId | null>(null);
-  const [thumbs, setThumbs] = useState<Thumbs>({});
+  const [thumbs, setThumbs] = useState<Thumbs>(storedThumbs);
   const [calm] = useState(() => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false);
   /** a simulação de 30 dias, que roda no passo do problema */
   const [simId, setSimId] = useState(SCENARIOS[0].id);
@@ -204,9 +204,11 @@ const Story = () => {
 
   useEffect(() => {
     // com a abertura já na tela, baixa o 3D e prepara o primeiro quadro enquanto a pessoa ainda lê
+    // na volta, tudo já está no aparelho: o silo é montado logo, antes de a pessoa descer
+    const back = cameBefore();
     const stops = [
-      afterLoad(() => loadScene().catch(() => undefined), 1200),
-      afterLoad(() => setNear(true), 2600),
+      afterLoad(() => loadScene().then(markVisit, () => undefined), back ? 0 : 1200),
+      afterLoad(() => setNear(true), back ? 500 : 2600),
       afterLoad(() => setExtras(true), 5000),
     ];
     return () => stops.forEach((stop) => stop());
@@ -556,7 +558,7 @@ const Story = () => {
       {near && extras && !thumbs.co2 && (
         <SceneBoundary>
           <Suspense fallback={null}>
-            <PartThumbs onDone={setThumbs} />
+            <PartThumbs onDone={(shots) => { setThumbs(shots); keepThumbs(shots); }} />
           </Suspense>
         </SceneBoundary>
       )}

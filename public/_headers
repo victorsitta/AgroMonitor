@@ -2,6 +2,11 @@
 /midia/*
   Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
 
+# Código do site: abre na hora com o que está no aparelho e confere por trás. Não use "immutable" aqui:
+# durante uma publicação, um arquivo que ainda não chegou responde com a página inicial, e isso ficaria guardado.
+/assets/*
+  Cache-Control: public, max-age=0, stale-while-revalidate=2592000
+
 /icons/*
   Cache-Control: public, max-age=604800
 

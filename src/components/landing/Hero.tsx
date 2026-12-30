@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowDown, HardHat, MessageCircle, Ruler } from "lucide-react";
 import Cable from "./Cable";
-import { afterLoad, cachedVideo, canStream, HARVEST, SMALL } from "./media";
+import { afterLoad, cachedVideo, hasVideo, canStream, HARVEST, SMALL } from "./media";
 
 const PROMISES = [
   [Ruler, "Cabos sob medida", "Você aprova o orçamento antes"],
@@ -24,11 +24,18 @@ const Hero = () => {
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches || !canStream()) return;
     let gone = false;
     let url = "";
-    const cancel = afterLoad(async () => {
-      url = await cachedVideo(`${window.matchMedia(SMALL).matches ? HARVEST.small : HARVEST.large}.mp4`);
+    let cancel = () => {};
+    const file = `${window.matchMedia(SMALL).matches ? HARVEST.small : HARVEST.large}.mp4`;
+    const show = async () => {
+      url = await cachedVideo(file);
       if (gone) URL.revokeObjectURL(url);
       else setSrc(url);
-    }, 300);
+    };
+    void hasVideo(file).then((stored) => {
+      if (gone) return;
+      if (stored) void show();
+      else cancel = afterLoad(show, 300);
+    });
     return () => {
       gone = true;
       cancel();

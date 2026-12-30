@@ -2,8 +2,7 @@ import { useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { CableModel, Co2, Gateway, Reflections, Weather } from "./scene/Models";
 import type { PartId } from "./scene/shared";
-
-export type Thumbs = Partial<Record<PartId, string>>;
+import type { Thumbs } from "./thumbs";
 
 const SHOTS: { id: PartId; model: JSX.Element }[] = [
   { id: "cabo", model: <group scale={1.15} rotation-y={0.4}><CableModel /></group> },
@@ -18,7 +17,7 @@ const Snap = ({ onShot }: { onShot: (url: string) => void }) => {
   const frames = useRef(0);
   useFrame(() => {
     frames.current += 1;
-    if (frames.current === 6) onShot(gl.domElement.toDataURL("image/png"));
+    if (frames.current === 6) onShot(gl.domElement.toDataURL("image/webp", 0.9));
   });
   return null;
 };

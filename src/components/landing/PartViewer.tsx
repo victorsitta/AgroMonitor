@@ -4,7 +4,7 @@ import { ContactShadows, Float, OrbitControls } from "@react-three/drei";
 import { MapPin, Target, Wrench, X } from "lucide-react";
 import { CableModel, Co2, Gateway, Reflections, Weather } from "./scene/Models";
 import type { PartId } from "./scene/shared";
-import type { Thumbs } from "./PartThumbs";
+import type { Thumbs } from "./thumbs";
 
 const PARTS = [
   {

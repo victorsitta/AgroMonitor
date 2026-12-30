@@ -27,6 +27,33 @@ export const afterLoad = (run: () => void, wait = 0) => {
   };
 };
 
+const SEEN = "agromonitor_site_visto";
+
+/** quem já abriu o site tem quase tudo guardado: o 3D não precisa esperar como na primeira visita */
+export const cameBefore = () => {
+  try {
+    return localStorage.getItem(SEEN) === "1";
+  } catch {
+    return false;
+  }
+};
+export const markVisit = () => {
+  try {
+    localStorage.setItem(SEEN, "1");
+  } catch {
+    // navegador sem memória: toda visita conta como a primeira
+  }
+};
+
+/** o vídeo já está no aparelho? Então pode tocar na hora, sem esperar a página terminar */
+export const hasVideo = async (src: string) => {
+  try {
+    return Boolean(await (await caches.open(CACHE)).match(src));
+  } catch {
+    return false;
+  }
+};
+
 /** o vídeo guardado no aparelho; na primeira visita, baixa e guarda. Sem onde guardar, devolve o endereço normal */
 export const cachedVideo = async (src: string): Promise<string> => {
   try {
