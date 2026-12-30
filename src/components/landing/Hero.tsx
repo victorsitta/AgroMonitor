@@ -90,7 +90,7 @@ const Hero = () => {
 
         {/* o que o produto vê: um cabo dentro do grão, com a leitura de cada nível */}
         <div className="lp-top-cable" aria-label="Exemplo de leitura de um cabo">
-          <Cable levels={CABLE} wait={1.3} />
+          <Cable levels={CABLE} />
           <p>
             <b>Cabo 3, silo D</b>
             <span className="lp-not-phone">Seis leituras do topo ao fundo. O nível 4 passou dos 28° e ninguém veria por fora.</span>

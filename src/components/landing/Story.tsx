@@ -204,8 +204,8 @@ const Story = () => {
     // na volta, tudo já está no aparelho: o silo é montado logo, antes de a pessoa descer
     const back = cameBefore();
     const stops = [
-      afterLoad(() => loadScene().then(markVisit, () => undefined), back ? 0 : 1200),
-      afterLoad(() => setNear(true), back ? 500 : 2600),
+      afterLoad(() => loadScene().then(markVisit, () => undefined), back ? 0 : 300),
+      afterLoad(() => setNear(true), back ? 500 : 1200),
       // o visor das peças já fica no aparelho, para abrir no toque
       afterLoad(() => loadViewer().catch(() => undefined), back ? 2000 : 5000),
     ];
@@ -356,8 +356,8 @@ const Story = () => {
                 <p className="lp-inside"><span className="lp-not-phone">Cabos descem pela massa de grão e medem a temperatura em vários pontos. A central envia as leituras, e você acompanha pelo celular.</span>
                   <span className="lp-only-phone">Os cabos medem o grão em vários pontos. Você acompanha pelo celular.</span></p>
                 <div className="lp-cables">
-                  {CABLES.map(([name, levels], i) => (
-                    <CableReading key={name} name={name} levels={[...levels]} wait={0.3 + i * 0.25} />
+                  {CABLES.map(([name, levels]) => (
+                    <CableReading key={name} name={name} levels={[...levels]} />
                   ))}
                   <p>Doze pontos de leitura num silo tranquilo. Nada acima dos 28°.</p>
                 </div>

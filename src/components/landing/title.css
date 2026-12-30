@@ -9,12 +9,8 @@
 .lp .lp-panel h2 { font-weight: 700; letter-spacing: -0.03em; }
 
 /* a etiqueta entra primeiro, o título logo depois */
-.lp-title > * { opacity: 0; transform: translateY(16px); transition: opacity 0.6s ease, transform 0.6s ease; }
-.lp-title > h2 { transition-delay: 0.12s; }
-.lp-title.in > * { opacity: 1; transform: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  .lp-title > * { opacity: 1; transform: none; transition: none; }
   .lp .lp-title em, .lp .lp-panel h2 em { transition: none; }
 }
 
